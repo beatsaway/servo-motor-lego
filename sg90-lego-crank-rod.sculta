@@ -1,0 +1,37 @@
+# SG90 LEGO Adapter V3 -> companion crank / connecting rod
+#
+# Flat M2 link rod for the V3 eccentric crank hub (sg90-lego-adapter-v3.sculta).
+# 24 mm between hole centers, 3.0 mm thick, 6 mm eyes, 4 mm shank.
+# Fits on the V3 crank pin (use an M2 screw through the eye into the hub's
+# 5 mm deep pilot hole, with the rod resting on the 2 mm tall studs) and on a
+# matching M2 pin at the other end (slider / rocker / Scotch yoke).
+#
+# Print flat on the bed as modelled (Z=0..3), no supports, 0.12-0.2 mm layers.
+# Holes are 2.4 mm clearance for M2 (they print ~2.2-2.3 mm). If the rod binds
+# on the screw, drill the eyes to 2.6 mm.
+#
+# Units: millimetres. Z is up. Length along X, holes at X = -12 and X = +12.
+
+units("mm")
+
+rod_len   = 24.0     # center-to-center distance between the two eyes
+rod_eye_d = 6.0      # outer diameter of each eye
+rod_shank = 4.0      # shank width
+rod_t     = 3.0      # thickness (sits above the 2 mm studs on the V3 hub)
+hole_d    = 2.4      # M2 clearance hole
+eye_r     = rod_eye_d / 2
+half_len  = rod_len / 2
+
+_plan = circle2d(eye_r, at=(-half_len, 0.0), segs=40)
+  | union2d(circle2d(eye_r, at=(half_len, 0.0), segs=40))
+  | union2d(rect2d(rod_len, rod_shank))
+
+_body = _plan | extrude2d(0.0, rod_t)
+_holes = [cyl(hole_d / 2, rod_t + 2.0, segs=28, at=(sx * half_len, 0.0, rod_t / 2))
+          for sx in [-1, 1]]
+
+rod = _body
+  | cut(_holes)
+  | mat("signal_orange", color=(0.95, 0.45, 0.10), metallic=0.0, roughness=0.45)
+
+rod

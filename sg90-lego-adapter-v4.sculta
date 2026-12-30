@@ -1,0 +1,103 @@
+# SG90 9g Micro Servo -> LEGO Adapter - VERSION 4 (pinion hub / rack drive)
+#
+# V2 mounting (21-tooth internal spline socket, 16 x 16 x 8.6 mm plate, M2 x 8
+# mount screw + gear cap) with a 12-tooth printed pinion (module 1.0) on the
+# top face. It drives the sg90-lego-rack-v4.sculta rack, which slides on the
+# sg90-lego-dock.sculta beam: rotary -> linear positioning / reciprocation.
+#
+# Gear data: module 1.0, 12 teeth, pitch dia 12.0, tip dia 14.0, root dia 9.5,
+# 20 deg pressure-angle-style straight flanks (0.24 rad root, 0.055 rad tip).
+# Rack pitch is pi = 3.1416 mm; rack travels 6.0 mm per radian of servo angle:
+# 45 deg -> 4.71 mm, 90 deg -> 9.42 mm, 180 deg -> 18.85 mm.
+# The counterbore is sunk through the pinion so the same M2 x 8 pan-head screw
+# and sg90-lego-screw-cap.sculta still fit (cap sits recessed inside the gear).
+#
+# Print: socket mouth on the bed, pinion up, no supports, 0.12 mm layers.
+# Units: millimetres. Z is up. Plate centered on X=Y=0, underside at Z=0.
+
+units("mm")
+
+# ---------------- LEGO / mounting interface (same as V2) ----------------
+plate_w    = 16.0
+plate_t    = 8.6
+corner_r   = 1.0
+
+spl_teeth    = 21
+spl_tip_d    = 4.88
+spl_root_d   = 4.40
+spl_tip_w    = 0.28
+spl_root_w   = 0.38
+spl_pitch_a  = 2 * pi / spl_teeth
+spl_a_tip    = (spl_tip_w / 2) / (spl_tip_d / 2)
+spl_a_root   = (spl_root_w / 2) / (spl_root_d / 2)
+
+spl_clear    = 0.0
+spl_r_out    = spl_tip_d / 2 + spl_clear
+spl_r_in     = spl_root_d / 2 + spl_clear
+spl_a_in     = pi / spl_teeth - spl_a_root
+spl_a_out    = pi / spl_teeth - spl_a_tip
+spl_depth    = 5.2
+spl_lead_h   = 0.7
+spl_segs     = 96
+spl_z1       = spl_depth + 0.5
+spl_r_ext    = spl_r_out + 0.5
+
+screw_d    = 2.5
+cbore_d    = 5.0
+cbore_dep  = 2.8
+
+# ---------------- pinion on the top face ----------------
+gear_teeth = 12
+gear_m     = 1.0
+gear_rp    = gear_teeth * gear_m / 2     # pitch radius 6.0
+gear_rt    = gear_rp + 1.0               # tip radius 7.0
+gear_rr    = gear_rp - 1.25              # root radius 4.75
+gear_a_root= 0.24                        # tooth half-angle at root (rad)
+gear_a_tip = 0.055                       # tooth half-angle at tip (rad)
+gear_t     = 3.6                         # tooth thickness (Z)
+gear_z0    = plate_t
+gear_z1    = plate_t + gear_t
+gear_pitch = 2 * pi / gear_teeth
+gear_segs  = 72
+
+# ---------------- plate body ----------------
+_plate = rect2d(plate_w, plate_w, r=corner_r, segs=8)
+  | extrude2d(0.0, plate_t)
+  | mat("signal_orange", color=(0.95, 0.45, 0.10), metallic=0.0, roughness=0.45)
+
+# ---------------- 21-tooth internal gear socket (underside) ----------------
+_teeth = [extrude2d([
+            (spl_r_in  * cos(c - spl_a_in),  spl_r_in  * sin(c - spl_a_in)),
+            (spl_r_in  * cos(c + spl_a_in),  spl_r_in  * sin(c + spl_a_in)),
+            (spl_r_ext * cos(c + spl_a_out), spl_r_ext * sin(c + spl_a_out)),
+            (spl_r_ext * cos(c - spl_a_out), spl_r_ext * sin(c - spl_a_out))
+          ], -1.0, spl_z1)
+          for i in range(spl_teeth)
+          for c in [i * spl_pitch_a]]
+_socket_void = (circle2d(spl_r_out, segs=spl_segs) | extrude2d(-1.0, spl_z1)) | cut(_teeth)
+_lead_void = cone(spl_r_out + 0.50, spl_r_out + 0.02, spl_lead_h + 0.02, segs=spl_segs, z0=-0.02)
+
+# ---------------- screw hole + counterbore (through the pinion) ----------------
+_thru  = cyl(screw_d / 2, plate_t + 4.0, segs=32, at=(0, 0, plate_t / 2))
+_cbore = cyl(cbore_d / 2, cbore_dep + gear_t + 1.5, segs=40, at=(0, 0, plate_t - cbore_dep + (cbore_dep + gear_t + 1.5) / 2))
+
+# ---------------- pinion (12 trapezoidal teeth, tooth centered on +X) ----------------
+_ginner = circle2d(gear_rr, segs=gear_segs) | extrude2d(gear_z0, gear_z1)
+_gteeth = [extrude2d([
+             (gear_rr * cos(c - gear_a_root), gear_rr * sin(c - gear_a_root)),
+             (gear_rt * cos(c - gear_a_tip),  gear_rt * sin(c - gear_a_tip)),
+             (gear_rt * cos(c + gear_a_tip),  gear_rt * sin(c + gear_a_tip)),
+             (gear_rr * cos(c + gear_a_root), gear_rr * sin(c + gear_a_root))
+           ], gear_z0, gear_z1)
+           for i in range(gear_teeth)
+           for c in [i * gear_pitch]]
+_pinion = _ginner | add(_gteeth)
+
+adapter = _plate
+  | cut(_socket_void)
+  | cut(_lead_void)
+  | cut(_thru)
+  | cut(_cbore)
+  | add(_pinion)
+
+adapter

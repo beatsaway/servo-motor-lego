@@ -1,0 +1,46 @@
+# SG90 LEGO V3 crank slider carriage (rides the dock guide beam)
+#
+# Sleeve that slides along the sg90-lego-dock.sculta beam (5 x 3 mm, along +X)
+# with an integral vertical pin (dia 2.0) that the V3 crank rod (eye dia 2.4)
+# sits on. The sleeve is an inverted U (open underneath): its channel is
+# 5.5 mm wide (0.25 mm per side) and 3.05 mm tall (0.05 mm above the beam),
+# and it slides straight over the dock column, which runs inside the open
+# bottom of the channel.
+#
+# Local origin = slider pin axis, on the beam centreline.
+# Print: as modelled (sleeve upright, 5.5 mm bridge over the beam channel),
+# no supports, 0.12-0.2 mm layers. If it binds on the beam, sand the inside
+# or scale nothing - just ream the sleeve with a small file.
+#
+# Units: millimetres. Z is up.
+
+units("mm")
+
+# ---------------- beam envelope (as mounted in the demo) ----------------
+sleeve_x  = 8.0      # length along the beam
+sleeve_y  = 8.4      # outer width across the beam
+sleeve_z0 = 1.6
+sleeve_z1 = 5.6
+chan_y    = 5.5      # inner channel width (beam 5.0 -> 0.25 per side)
+chan_z0   = 1.0      # cut starts below the sleeve: bottom is OPEN
+chan_z1   = 5.05     # beam top is 5.0 -> 0.05 vertical clearance
+
+# ---------------- rod pin on top ----------------
+collar_r  = 2.1      # rod seat collar
+collar_z0 = 5.6
+collar_z1 = 7.6      # rod bottom plane
+pin_r     = 1.0      # rod eye is dia 2.4
+pin_top   = 11.3     # passes through the 3 mm rod (7.6..10.6) + 0.7 spigot
+pin_ch    = 0.3
+
+_sleeve = box(sleeve_x, sleeve_y, sleeve_z1 - sleeve_z0, at=(0, 0, (sleeve_z0 + sleeve_z1) / 2))
+  | cut(box(sleeve_x + 1.0, chan_y, chan_z1 - chan_z0, at=(0, 0, (chan_z0 + chan_z1) / 2)))
+  # (channel is open at the bottom: the dock column passes through it)
+_collar = cyl(collar_r, collar_z1 - collar_z0, segs=36, z0=collar_z0)
+_pin    = cyl(pin_r, pin_top - 0.3 - collar_z0, segs=24, z0=collar_z0)
+  | add(cone(pin_r, pin_r - pin_ch, pin_ch, segs=24, z0=pin_top - pin_ch))
+
+slider = _sleeve | add(_collar) | add(_pin)
+  | mat("cool_gray", color=(0.35, 0.55, 0.75), roughness=0.42)
+
+slider

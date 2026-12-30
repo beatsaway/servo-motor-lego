@@ -1,0 +1,109 @@
+# Animated assembly mock-up (NOT for printing):
+# SG90 9g servo + V3 eccentric crank hub + M2x10 crank pin + crank rod +
+# slider carriage on the printed dock guide beam.
+# Servo rotation (sweeping the +X crank hole 0..180 deg) pushes the slider
+# along +X: rotary -> linear reciprocation, stroke = 2 x 4.3 = 8.6 mm.
+# Output is consumed by index.html. Units: mm. Z is up.
+
+units("mm")
+
+# =====================================================================
+# 1. Stylized SG90 9g servo body (fixed in the animation)
+# =====================================================================
+_body_plan = rect2d(22.8, 12.2, at=(5.4, 0), r=1.2, segs=6)
+_servo_core = _body_plan | extrude2d(-27.5, -5.0)
+_band_plan = rect2d(23.1, 12.5, at=(5.4, 0), r=1.35, segs=6)
+servo_band = _band_plan | extrude2d(-27.9, -26.5)
+  | mat("servo_dark", color=(0.04, 0.17, 0.38), roughness=0.5)
+_tab_plan = rect2d(32.5, 12.2, at=(5.4, 0), r=2.4, segs=8)
+_tab_holes = [cyl(1.3, 6.0, segs=24, z0=-11.25, at=(-8.5, 0, 0)),
+              cyl(1.3, 6.0, segs=24, z0=-11.25, at=(19.3, 0, 0))]
+_tabs = (_tab_plan | extrude2d(-10.0, -7.5)) | cut(_tab_holes)
+servo_body = _servo_core | add(_tabs)
+  | mat("servo_blue", color=(0.07, 0.38, 0.82), roughness=0.32)
+servo_boss = cyl(4.8, 2.0, segs=48, z0=-5.0)
+  | mat("servo_white", color=(0.90, 0.91, 0.94), roughness=0.4)
+def _wire(y, z, pts) = tube(bezier(pts, segs=28), r=0.55)
+wire_orange = _wire(0, 0, [(-6.0, 1.7, -11.5), (-15.0, 2.6, -9.8), (-25.0, 3.0, -15.5), (-34.0, 3.4, -32.0)])
+  | mat("wire_orange", color=(1.0, 0.42, 0.05), roughness=0.5)
+wire_red = _wire(0, 0, [(-6.0, 0.0, -11.0), (-15.0, 0.0, -9.4), (-25.0, -0.2, -15.0), (-34.0, -0.4, -31.5)])
+  | mat("wire_red", color=(0.86, 0.08, 0.08), roughness=0.5)
+wire_brown = _wire(0, 0, [(-6.0, -1.7, -10.5), (-15.0, -2.6, -9.0), (-25.0, -3.2, -14.5), (-34.0, -3.8, -31.0)])
+  | mat("wire_brown", color=(0.32, 0.15, 0.07), roughness=0.55)
+
+# =====================================================================
+# 2. Bare 21-tooth output spline (rotates with the adapter)
+# =====================================================================
+spl_teeth   = 21
+spl_tip_d   = 4.88
+spl_root_d  = 4.40
+spl_tip_w   = 0.28
+spl_root_w  = 0.38
+spl_h       = 4.80
+spl_z0      = -3.0
+spl_a_tip   = (spl_tip_w / 2) / (spl_tip_d / 2)
+spl_a_root  = (spl_root_w / 2) / (spl_root_d / 2)
+spl_pitch_a = 2 * pi / spl_teeth
+_spl_root = cyl(spl_root_d / 2, spl_h, segs=96, z0=spl_z0)
+_spl_teeth = [extrude2d([
+                ((spl_root_d / 2) * cos(c - spl_a_root), (spl_root_d / 2) * sin(c - spl_a_root)),
+                ((spl_tip_d  / 2) * cos(c - spl_a_tip),  (spl_tip_d  / 2) * sin(c - spl_a_tip)),
+                ((spl_tip_d  / 2) * cos(c + spl_a_tip),  (spl_tip_d  / 2) * sin(c + spl_a_tip)),
+                ((spl_root_d / 2) * cos(c + spl_a_root), (spl_root_d / 2) * sin(c + spl_a_root))
+              ], spl_z0, spl_z0 + spl_h)
+              for i in range(spl_teeth)
+              for c in [i * spl_pitch_a]]
+_spl_hole  = cyl(1.05, spl_h + 2.0, segs=24, z0=spl_z0 - 1.0)
+spline = (_spl_root | add(_spl_teeth) | cut(_spl_hole))
+  | mat("spline_white", color=(0.88, 0.89, 0.92), roughness=0.42)
+
+# =====================================================================
+# 3. Dock (stationary guide frame on the +X mounting ear)
+# =====================================================================
+dock = load("out/sg90-lego-dock.stl")
+  | move(0, 0, -7.5)
+  | mat("dock_gray", color=(0.30, 0.42, 0.56), roughness=0.45)
+
+# =====================================================================
+# 4. V3 crank hub + gear cap + M2 x 8 mount screw
+# =====================================================================
+adapter_pos = -3.0
+adapter = load("out/sg90-lego-adapter-v3.stl")
+  | move(0, 0, adapter_pos)
+  | mat("signal_orange", color=(0.95, 0.45, 0.10), roughness=0.45)
+
+cap = load("out/sg90-lego-screw-cap.stl")
+  | move(0, 0, adapter_pos + 8.6 - 1.1)
+  | mat("signal_orange", color=(0.95, 0.45, 0.10), roughness=0.45)
+
+cbore_floor_z = 8.6 + adapter_pos - 2.8
+_screw_shaft = cyl(1.05, 8.0, segs=20, z0=cbore_floor_z - 8.0)
+_screw_head  = cyl(2.2, 1.6, segs=32, z0=cbore_floor_z)
+_cross_a = box(0.7, 4.8, 0.8, at=(0, 0, cbore_floor_z + 1.4))
+_cross_b = box(4.8, 0.7, 0.8, at=(0, 0, cbore_floor_z + 1.4))
+screw = _screw_shaft | add(_screw_head) | cut(_cross_a) | cut(_cross_b)
+  | mat("stainless", color=(0.76, 0.79, 0.83), metallic=0.9, roughness=0.28)
+
+# =====================================================================
+# 5. Crank pin: M2 x 10 pan-head screw in the +X hub hole (r = 4.3)
+#    Hub local top = 8.6 (world 5.6); rod sits at world Z 7.6..10.6.
+# =====================================================================
+crank_r = 4.3
+_pin_shaft = cyl(1.0, 9.6, segs=20, at=(crank_r, 0, 5.8))
+_pin_head  = cyl(2.2, 1.6, segs=32, at=(crank_r, 0, 11.4))
+_pin_a = box(0.7, 4.6, 0.8, at=(crank_r, 0, 12.0))
+_pin_b = box(4.6, 0.7, 0.8, at=(crank_r, 0, 12.0))
+pin = _pin_shaft | add(_pin_head) | cut(_pin_a) | cut(_pin_b)
+  | mat("stainless", color=(0.76, 0.79, 0.83), metallic=0.9, roughness=0.28)
+
+# =====================================================================
+# 6. Crank rod (24 mm centers) + slider carriage on the dock beam
+#    At rotor 0 deg the crank pin is at (+4.3, 0), slider pin at (28.3, 0).
+# =====================================================================
+rod = load("out/sg90-lego-crank-rod.stl")
+  | move(crank_r + 12.0, 0, 7.6)
+  | mat("cool_gray", color=(0.35, 0.55, 0.75), roughness=0.42)
+
+slider = load("out/sg90-lego-crank-slider.stl")
+  | move(crank_r + 24.0, 0, 0)
+  | mat("cool_gray", color=(0.35, 0.55, 0.75), roughness=0.42)

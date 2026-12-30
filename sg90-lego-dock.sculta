@@ -1,0 +1,61 @@
+# SG90 LEGO mechanism dock (stationary guide frame for V3 / V4 / V5)
+#
+# Bolts to the servo's +X mounting ear through its mounting hole and carries a
+# 5 x 3 mm guide beam along +X. The rotating adapters (V3 hub, V4 pinion hub,
+# V5 yoke) slide a sleeve along this beam, so servo rotation becomes linear /
+# reciprocating motion.
+#
+# The beam is held up by a short column from the foot. The sleeves are an
+# inverted U (open underneath), so they slide straight over the column: the
+# column runs inside the open channel under the beam (0.25 mm side clearance
+# in the 5.5 mm channel).
+#
+# Mounting: M2 screw + nut through the base hole (dia 2.6 mm) into the servo's
+# mounting ear.
+#
+# Print: lay it on its side - rotate 90 deg about X in the slicer so the foot
+# stands on its bed face and the beam cantilevers horizontally 3 mm above the
+# bed. No supports. 0.2 mm layers are fine.
+# Assembly coordinates (as modelled): the foot sits at Z = 0..2.5, which is
+# world Z = -7.5..-5.0 (top of the servo's mounting ears) in the demo scenes.
+#
+# Units: millimetres. Z is up. Beam runs along +X at Y = 0.
+
+units("mm")
+
+# ---------------- dock base on the servo's +X mounting ear ----------------
+base_x0 = 15.5
+base_x1 = 21.5
+base_y  = 11.0
+base_z0 = 0.0
+base_z1 = 2.5
+ear_hole = (19.3, 0.0)   # matches the demo servo mounting hole
+hole_d   = 2.6           # M2 clearance
+
+# ---------------- column + guide beam ----------------
+col_x0 = 15.5
+col_x1 = 19.0
+col_y  = 5.0
+col_z0 = 2.5
+col_z1 = 9.5
+
+beam_x0 = 11.0
+beam_x1 = 35.0
+beam_y  = 5.0
+beam_z0 = 9.5
+beam_z1 = 12.5
+
+_base = rect2d(base_x1 - base_x0, base_y, at=((base_x0 + base_x1) / 2, 0.0), r=2.0, segs=8)
+  | extrude2d(base_z0, base_z1)
+  | cut(cyl(hole_d / 2, base_z1 - base_z0 + 2.0, segs=28, at=(ear_hole[0], ear_hole[1], (base_z0 + base_z1) / 2)))
+
+_col = rect2d(col_x1 - col_x0, col_y, at=((col_x0 + col_x1) / 2, 0.0))
+  | extrude2d(col_z0, col_z1)
+
+_beam = rect2d(beam_x1 - beam_x0, beam_y, at=((beam_x0 + beam_x1) / 2, 0.0))
+  | extrude2d(beam_z0, beam_z1)
+
+dock = _base | add(_col) | add(_beam)
+  | mat("dock_gray", color=(0.30, 0.42, 0.56), roughness=0.45)
+
+dock

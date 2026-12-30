@@ -1,0 +1,119 @@
+# SG90 9g Micro Servo -> LEGO 2x2 Adapter - VERSION 1 (bare 21-tooth spline shaft, plain sides)
+#
+# Same as VERSION 2 except the four side faces are plain - no side studs.
+# Compact "top bit only" design: a 16 x 16 mm LEGO 2x2 plate with four full-size
+# LEGO studs on top and a matching 21-tooth internal gear socket underneath.
+# There is no foot, column or riser: the plate is only 8.6 mm thick and sits
+# directly on the servo's round output boss, over the short splined shaft.
+#
+# The socket is a true 21-tooth gear profile (trapezoidal teeth matching the
+# shaft's tooth spaces), not a loose round hole with V-notches. At nominal size
+# it is line-to-line with the shaft; FDM holes print ~0.05-0.10 mm small, so it
+# comes out as a firm press fit that the M2 screw clamps down.
+#
+# Print: socket mouth on the bed, studs up, no supports, 0.12 mm layers (or finer).
+# Screw: M2 x 8 mm pan-head (same as V2; the old raised column needed M2 x 20 mm).
+# Cap: print sg90-lego-screw-cap.sculta and press it into the top counterbore
+# over the screw head to hide the hole and make the top look like a plain LEGO plate.
+#
+# Units: millimetres. Z is up. Plate centered on X=Y=0, underside at Z=0.
+# Z=0 = top face of the servo's output boss; the spline rises ~4.8 mm above it.
+
+units("mm")
+
+# ---------------- LEGO 2x2 interface ----------------
+pitch      = 8.0      # stud spacing (LEGO system)
+plate_w    = 16.0     # 2 x 2 studs -> 16 x 16 mm plate
+plate_t    = 8.6      # body thickness: 5.8 mm below counterbore + 2.8 mm deep pocket for screw head + cap
+corner_r   = 1.0      # corner rounding of the plate
+
+# Studs sized from real LEGO clutch measurements:
+#   genuine stud: 4.8 mm nominal, 4.87-4.90 mm measured, 1.7-1.8 mm tall
+#   brick tube:   4.8 mm ID -> the stud presses against the tube wall for grip
+# The old 4.70 mm stud with a 1.1 mm-wide top taper (3.6 mm at the tip) and only
+# 1.4 mm of full-diameter height was too thin/short for genuine bricks to hold.
+# 4.90 mm held a 4-stud brick weakly and a 2-stud brick barely at all, so the
+# OD is bumped to 5.02 mm (+0.12 mm) for real clutch. If bricks become hard to
+# push on, lower stud_d toward 4.95; for even more grip raise toward 5.10.
+stud_d     = 5.02     # stud OD: oversize vs 4.80 tube ID for strong printed clutch
+stud_h     = 2.00     # exposed stud height (taller than 1.7 so bricks seat fully)
+stud_ch    = 0.25     # small top chamfer: radial depth = height (old was 0.55!)
+stud_nt    = 40       # stud segments
+
+# ---------------- SG90 21-tooth spline (shaft) reference dimensions ----------------
+spl_teeth    = 21        # SG90 / MG90S output spline tooth count
+spl_tip_d    = 4.88      # shaft major dia over the tooth tips (measured ~4.8-4.9)
+spl_root_d   = 4.40      # shaft root dia between the teeth
+spl_tip_w    = 0.28      # tooth width at the tip (tangential)
+spl_root_w   = 0.38      # tooth width at the root (tangential)
+spl_pitch_a  = 2 * pi / spl_teeth
+spl_a_tip    = (spl_tip_w / 2) / (spl_tip_d / 2)    # tooth half-angle at tip (rad)
+spl_a_root   = (spl_root_w / 2) / (spl_root_d / 2)  # tooth half-angle at root (rad)
+
+# ---------------- internal gear socket (in the plate underside) ----------------
+# spl_clear = radial clearance socket-to-shaft:
+#   0.00 = line-to-line gear mesh (FDM holes shrink -> already a press fit)
+#   +0.04 = looser, if the plate will not push onto the shaft
+#   -0.03 = tighter interference, if it still slips on your printer
+spl_clear    = 0.0
+spl_r_out    = spl_tip_d / 2 + spl_clear    # cavity root radius (socket tooth base)
+spl_r_in     = spl_root_d / 2 + spl_clear   # socket tooth tip radius (points inward)
+# Each inward socket tooth fills one gap between two shaft teeth, so its
+# half-angles are the pitch half-angle minus the shaft tooth half-angle.
+spl_a_in     = pi / spl_teeth - spl_a_root  # half-angle at the inward tooth tip
+spl_a_out    = pi / spl_teeth - spl_a_tip   # half-angle at the tooth base
+spl_depth    = 5.2       # socket depth from underside (spline ~4.8 tall -> 0.4 relief)
+spl_lead_h   = 0.7       # funnel lead-in height at the socket mouth
+spl_segs     = 96        # circle segments for the socket bore
+spl_z1       = spl_depth + 0.5
+spl_r_ext    = spl_r_out + 0.5  # tooth cutters run past the bore wall for clean cuts
+
+# ---------------- screw hole + counterbore ----------------
+# cbore floor sits 0.6 mm above the socket ceiling (8.6 - 2.8 = 5.8 > 5.2).
+# The 2.8 mm depth holds the M2 pan head (~1.6) plus the 1.1 mm gear cap, flush.
+screw_d    = 2.5      # M2 center screw clearance hole
+cbore_d    = 5.0      # counterbore for pan head (~4.2-4.5 mm heads)
+cbore_dep  = 2.8      # counterbore depth from top face
+
+# ---------------- LEGO 2x2 plate body ----------------
+_plate = rect2d(plate_w, plate_w, r=corner_r, segs=8)
+  | extrude2d(0.0, plate_t)
+  | mat("signal_orange", color=(0.95, 0.45, 0.10), metallic=0.0, roughness=0.45)
+
+# ---------------- 21-tooth internal gear socket (underside) ----------------
+# Each cutter is a trapezoid: narrow at the inward tip (spl_r_in), wide at the
+# base (spl_r_out), matching the shaft's tooth gap with real tooth engagement.
+_teeth = [extrude2d([
+            (spl_r_in  * cos(c - spl_a_in),  spl_r_in  * sin(c - spl_a_in)),
+            (spl_r_in  * cos(c + spl_a_in),  spl_r_in  * sin(c + spl_a_in)),
+            (spl_r_ext * cos(c + spl_a_out), spl_r_ext * sin(c + spl_a_out)),
+            (spl_r_ext * cos(c - spl_a_out), spl_r_ext * sin(c - spl_a_out))
+          ], -1.0, spl_z1)
+          for i in range(spl_teeth)
+          for c in [i * spl_pitch_a]]
+_socket_void = (circle2d(spl_r_out, segs=spl_segs) | extrude2d(-1.0, spl_z1)) | cut(_teeth)
+
+# Funnel at the socket mouth: guides the spline in and removes tooth tips near the bed
+_lead_void = cone(spl_r_out + 0.50, spl_r_out + 0.02, spl_lead_h + 0.02, segs=spl_segs, z0=-0.02)
+
+# ---------------- screw hole + counterbore ----------------
+_thru  = cyl(screw_d / 2, plate_t + 4.0, segs=32, at=(0, 0, plate_t / 2))
+_cbore = cyl(cbore_d / 2, cbore_dep + 1.0, segs=40, at=(0, 0, plate_t - cbore_dep + (cbore_dep + 1.0) / 2))
+
+# ---------------- LEGO studs: 4 on the top face only (plain side walls) ----------------
+_stud_proto = cyl(stud_d / 2, stud_h - stud_ch, segs=stud_nt, z0=0)
+  | add(cone(stud_d / 2, stud_d / 2 - stud_ch, stud_ch, segs=stud_nt, z0=stud_h - stud_ch))
+
+# 2x2 grid on the top face
+_top_studs = [_stud_proto | move(x, y, plate_t)
+              for x in [-pitch / 2, pitch / 2]
+              for y in [-pitch / 2, pitch / 2]]
+
+adapter = _plate
+  | cut(_socket_void)
+  | cut(_lead_void)
+  | cut(_thru)
+  | cut(_cbore)
+  | add(_top_studs)
+
+adapter

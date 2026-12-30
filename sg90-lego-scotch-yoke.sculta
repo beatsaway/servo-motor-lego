@@ -1,0 +1,54 @@
+# SG90 LEGO V5 Scotch yoke (slotted slider for the V3 crank hub + dock)
+#
+# Converts servo rotation into linear reciprocation: the crank pin on the V3
+# hub (local +X hole, r = 4.3 mm, M2 x 10 screw) runs in the transverse slot;
+# the yoke plate slides along +X while the sleeve rides the dock guide beam.
+# Stroke = 2 x 4.3 = 8.6 mm. Slot is 2.6 mm wide x 10.8 mm long (handles the
+# pin's full +/-4.3 mm sweep along Y with 0.1 mm running clearance).
+#
+# Local frame = PRINT ORIENTATION (plate flat on the bed, sleeve rising on
+# top). To place it in the assembly: rot(180, 0, 0) then move(0, 0, 10.4).
+# In assembly coordinates the plate is at Z = 7.8..10.4 (sliding on the hub's
+# 2.0 mm stud tops at Z = 7.6, 0.2 mm clearance), slot centred at X = 4.3,
+# sleeve centred at X = 24.0 on the beam (beam X = 11..35). The sleeve is an
+# inverted U in assembly (open underneath) and slides over the dock column.
+# Full 0..180 deg crank sweep shifts the yoke -8.6..0 mm, so the sleeve centre
+# runs X = 15.4..24.0 and always stays on the beam.
+#
+# Print: as modelled, bottom flat on the bed, no supports (the sleeve channel
+# is a 5.5 mm bridge). 0.12-0.2 mm layers.
+#
+# Units: millimetres. Z is up.
+
+units("mm")
+
+# ---------------- yoke plate + transverse slot ----------------
+slot_x    = 4.3      # rest position of the crank pin (X)
+plate_x0  = -2.7
+plate_x1  = 28.3
+plate_y   = 13.0
+plate_t   = 2.6
+slot_w    = 2.6      # along X (pin dia 2.0 -> 0.3 per side)
+slot_len  = 10.8     # along Y (+/- 4.3 sweep + pin radius + 0.1)
+
+_plate = rect2d(plate_x1 - plate_x0, plate_y, at=((plate_x0 + plate_x1) / 2, 0.0), r=2.4, segs=8)
+  | extrude2d(0.0, plate_t)
+  | cut(box(slot_w, slot_len, plate_t + 2.0, at=(slot_x, 0, plate_t / 2)))
+
+# ---------------- sleeve on the dock guide beam ----------------
+sl_x      = 24.0     # beam sleeve centre at rest (X)
+sl_len    = 8.0
+sl_w      = 8.4
+sl_z0     = 2.6
+sl_z1     = 8.8      # print Z; flips to assembly Z 1.6..7.8 (meets plate at 7.8)
+chan_y    = 5.5
+chan_z0   = 5.35     # print Z; flips to assembly Z 5.05..1.6 (open underneath)
+chan_z1   = 9.0      # through the print top -> asm bottom is OPEN
+
+_sleeve = box(sl_len, sl_w, sl_z1 - sl_z0, at=(sl_x, 0, (sl_z0 + sl_z1) / 2))
+  | cut(box(sl_len + 1.0, chan_y, chan_z1 - chan_z0, at=(sl_x, 0, (chan_z0 + chan_z1) / 2)))
+
+yoke = _plate | add(_sleeve)
+  | mat("cool_gray", color=(0.35, 0.55, 0.75), roughness=0.42)
+
+yoke

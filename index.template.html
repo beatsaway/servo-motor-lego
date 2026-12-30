@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Servo → LEGO · 3D</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #14213a;
+    --soft: #33445f;
+    --muted: #51627c;
+    --line: rgba(18, 32, 51, .12);
+    --card: rgba(255, 255, 255, .86);
+    --paper: #fffdf6;
+    --paper-line: #e6d9c3;
+    --orange: #f97316;
+    --orange-deep: #b23c0a;
+    --orange-soft: #fff1e2;
+    --orange-line: #fcd0a6;
+    --blue: #1d4ed8;
+    --green: #15803d;
+    --green-soft: #dcfce7;
+    --focus: #1d4ed8;
+    --shadow: 0 12px 34px rgba(30, 58, 95, .14), inset 0 1px 0 rgba(255, 255, 255, .85);
+    --pop-shadow: 0 14px 34px rgba(30, 58, 95, .22);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: "Atkinson Hyperlegible", Verdana, "Segoe UI", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
+    letter-spacing: .01em;
+    color: var(--ink);
+    background: radial-gradient(1100px 760px at 50% 32%, #ffffff 0%, #eef4fb 48%, #d7e4f3 100%);
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background-image: radial-gradient(rgba(30, 58, 95, .10) 1px, transparent 1.2px);
+    background-size: 26px 26px;
+    -webkit-mask-image: radial-gradient(ellipse at 50% 42%, transparent 30%, #000 100%);
+            mask-image: radial-gradient(ellipse at 50% 42%, transparent 30%, #000 100%);
+    opacity: .55; pointer-events: none;
+  }
+  .sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #ui { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+  #ui button, #ui input, #ui label, #ui .card { pointer-events: auto; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  .card {
+    background: var(--card);
+    -webkit-backdrop-filter: blur(16px) saturate(1.25);
+            backdrop-filter: blur(16px) saturate(1.25);
+    border: 1px solid rgba(255, 255, 255, .92);
+    box-shadow: var(--shadow);
+    border-radius: 20px;
+  }
+
+  /* ---------- round icon buttons (always icon-only; words on hover/focus) ---------- */
+  .ctl {
+    appearance: none; position: relative; flex: 0 0 44px; width: 44px; height: 44px; padding: 0;
+    border-radius: 50%; border: 1px solid rgba(255, 255, 255, .92); background: var(--card);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    box-shadow: 0 6px 18px rgba(30, 58, 95, .10), inset 0 1px 0 rgba(255,255,255,.85);
+    display: grid; place-items: center; cursor: pointer; color: var(--ink);
+    transition: transform .15s ease, background .2s ease, color .2s ease, border-color .2s ease;
+  }
+  .ctl:hover { background: #fff; transform: translateY(-1px); }
+  .ctl:active { transform: translateY(0); }
+  .ctl svg { width: 20px; height: 20px; }
+  .ctl.primary { border: none; color: #fff; background: linear-gradient(145deg, #fb923c, #ea580c); box-shadow: 0 6px 14px rgba(234, 88, 12, .36), inset 0 1px 0 rgba(255,255,255,.35); }
+  .ctl.primary:hover { background: linear-gradient(145deg, #f97316, #c2410c); }
+  .ctl[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .ctl[data-tip]::after, .loop-toggle[data-tip]::after, .hint span[data-tip]::after {
+    content: attr(data-tip); position: absolute; top: calc(100% + 8px); right: 0; z-index: 40;
+    background: var(--ink); color: #fff; font-size: 13.5px; font-weight: 700; line-height: 1.2; letter-spacing: .01em;
+    padding: 6px 10px; border-radius: 10px; white-space: nowrap;
+    opacity: 0; visibility: hidden; transform: translateY(-3px); transition: opacity .15s ease, transform .15s ease; pointer-events: none;
+  }
+  .ctl[data-tip]:hover::after, .ctl[data-tip]:focus-visible::after,
+  .loop-toggle[data-tip]:hover::after, .loop-toggle[data-tip]:focus-within::after,
+  .hint span[data-tip]:hover::after { opacity: 1; visibility: visible; transform: none; }
+  .ctl[data-tip-pos="up"]::after {
+    top: auto; bottom: calc(100% + 10px); right: auto; left: 50%; transform: translateX(-50%) translateY(3px);
+  }
+  .ctl[data-tip-pos="up"]:hover::after, .ctl[data-tip-pos="up"]:focus-visible::after { transform: translateX(-50%); }
+
+  /* ---------- brand + version switch (V1..V5) ---------- */
+  .brand { position: absolute; top: 16px; left: 16px; padding: 8px; display: flex; flex-direction: column; align-items: stretch; gap: 7px; max-width: calc(100vw - 32px); }
+  .brand-head { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 40px; height: 40px; flex: 0 0 40px; border-radius: 12px;
+    background: linear-gradient(145deg, #fb923c, #ea580c);
+    box-shadow: 0 6px 14px rgba(234, 88, 12, .32), inset 0 1px 0 rgba(255,255,255,.45);
+    display: grid; place-items: center;
+  }
+  .brand h1 { margin: 0; font-size: 19px; line-height: 1.1; font-weight: 700; letter-spacing: .005em; white-space: nowrap; }
+  .brand h1 .arr { color: var(--orange-deep); }
+  .ver-switch {
+    display: flex; gap: 4px; padding: 3px;
+    background: #eef3f9; border: 1px solid var(--line); border-radius: 14px;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+  }
+  .ver-switch::-webkit-scrollbar { display: none; }
+  .ver-opt {
+    appearance: none; flex: 1 1 0; min-width: 58px; height: 40px; padding: 0 6px; border: 0; border-radius: 11px;
+    background: transparent; color: var(--soft); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    font-weight: 700; line-height: 1.05; white-space: nowrap;
+  }
+  .ver-opt b { font-size: 14px; }
+  .ver-opt span { font-size: 11px; font-weight: 700; letter-spacing: .02em; color: var(--muted); }
+  .ver-opt[aria-checked="true"] {
+    background: linear-gradient(145deg, #fb923c, #ea580c); color: #fff;
+    box-shadow: 0 4px 10px rgba(234, 88, 12, .28);
+  }
+  .ver-opt[aria-checked="true"] span { color: #fff7ed; }
+
+  /* ---------- view tools ---------- */
+  .view-tools { position: absolute; top: 16px; right: 16px; display: flex; gap: 8px; z-index: 20; }
+  .controls-top { display: none; }
+
+  /* ---------- steps sidebar: number + icon tiles; words on hover/focus ---------- */
+  .steps { position: absolute; right: 16px; top: 72px; padding: 8px; z-index: 5; }
+  .step-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .step {
+    appearance: none; position: relative; width: 58px; height: 60px; padding: 0; border-radius: 16px;
+    border: 1px solid transparent; background: transparent; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    transition: background .2s ease, border-color .2s ease, opacity .2s ease;
+  }
+  .step:hover { background: rgba(255, 255, 255, .9); }
+  .step .num { width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: #e9eef6; color: #50617a; transition: background .2s ease, color .2s ease; }
+  .step .ico { width: 24px; height: 24px; display: grid; place-items: center; color: #3f4f69; }
+  .step .ico svg { width: 22px; height: 22px; }
+  .step.active { background: var(--orange-soft); border-color: var(--orange-line); }
+  .step.active .num { background: linear-gradient(145deg, #fb923c, #ea580c); color: #fff; }
+  .step.active .ico { color: var(--orange-deep); }
+  .step.done .num { background: var(--green-soft); color: var(--green); }
+  .step.done .ico { color: var(--green); }
+  .step.done:not(.active) { opacity: .85; }
+  .step .tip {
+    position: absolute; right: calc(100% + 12px); top: 50%; width: 230px; padding: 10px 13px; text-align: left;
+    background: var(--paper); color: var(--ink); border: 1px solid var(--paper-line); border-radius: 14px; box-shadow: var(--pop-shadow);
+    opacity: 0; visibility: hidden; transform: translate(4px, -50%); transition: opacity .15s ease, transform .15s ease; pointer-events: none; z-index: 30;
+  }
+  .step .tip b { display: block; font-size: 16px; font-weight: 700; line-height: 1.3; }
+  .step .tip span { display: block; margin-top: 2px; font-size: 14.5px; line-height: 1.45; color: var(--soft); }
+  .step:hover .tip, .step:focus-visible .tip { opacity: 1; visibility: visible; transform: translate(0, -50%); }
+
+  /* ---------- 3D numbered markers: words on hover/focus/tap ---------- */
+  #annotations { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .marker {
+    position: absolute; left: 0; top: 0; width: 28px; height: 28px; padding: 0; border-radius: 50%;
+    border: 2px solid #fff; background: #fb923c; color: #351803; font-size: 13px; font-weight: 700; line-height: 1;
+    display: grid; place-items: center; cursor: pointer; pointer-events: auto; box-shadow: 0 6px 16px rgba(15, 23, 42, .28);
+    will-change: transform; transition: background .15s ease;
+  }
+  .marker:hover, .marker.open { background: #fdba74; }
+  .marker[hidden] { display: none; }
+  .marker::before { content: ""; position: absolute; right: 100%; top: 50%; width: 16px; height: 2px; margin-top: -1px; background: linear-gradient(90deg, rgba(15, 23, 42, .06), rgba(15, 23, 42, .5)); }
+  .marker::after { content: ""; position: absolute; right: calc(100% + 11px); top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #fb923c; box-shadow: 0 0 0 3px rgba(255, 255, 255, .75); }
+  .marker .m-say {
+    position: absolute; left: calc(100% + 10px); top: 50%; transform: translate(-4px, -50%);
+    background: var(--paper); color: var(--ink); border: 1px solid var(--paper-line); border-radius: 999px; padding: 7px 13px;
+    font-size: 14px; font-weight: 700; line-height: 1.2; white-space: nowrap; box-shadow: var(--pop-shadow);
+    opacity: 0; visibility: hidden; transition: opacity .15s ease, transform .15s ease; pointer-events: none;
+  }
+  .marker:hover .m-say, .marker:focus-visible .m-say, .marker.open .m-say { opacity: 1; visibility: visible; transform: translate(0, -50%); }
+  .marker.flip .m-say { left: auto; right: calc(100% + 10px); transform: translate(4px, -50%); }
+  .marker.flip:hover .m-say, .marker.flip:focus-visible .m-say, .marker.flip.open .m-say { transform: translate(0, -50%); }
+
+  /* ---------- bottom dock ---------- */
+  .dock {
+    position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+    width: min(680px, calc(100vw - 24px)); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; z-index: 10;
+  }
+  .dock-head { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  .now-chip {
+    appearance: none; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 15px 0 6px;
+    border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer;
+    box-shadow: 0 3px 8px rgba(30, 58, 95, .08); transition: background .2s ease, border-color .2s ease;
+  }
+  .now-chip:hover { background: #fffaf3; }
+  .now-chip.words-open { background: var(--orange-soft); border-color: var(--orange-line); }
+  .now-chip .now-num {
+    width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 32px;
+    font-size: 16px; font-weight: 700; background: linear-gradient(145deg, #fb923c, #ea580c); color: #fff;
+    box-shadow: 0 3px 8px rgba(234, 88, 12, .3);
+  }
+  .now-chip .now-num.blank { display: none; }
+  .now-chip .now-ico { width: 24px; height: 24px; display: grid; place-items: center; color: var(--orange-deep); }
+  .now-chip .now-ico svg { width: 23px; height: 23px; }
+  .now-chip .now-cue { width: 16px; height: 16px; color: #8a97aa; }
+  .now-chip .now-cue svg { width: 16px; height: 16px; display: block; }
+  .angle-pill {
+    font-size: 14px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #1d4ed8, #2563eb);
+    padding: 6px 12px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, .25);
+  }
+  .angle-pill[hidden] { display: none; }
+  .dock-head .grow { flex: 1; }
+
+  /* words bubble (hidden until hover / focus / tap / words button) */
+  .say {
+    position: absolute; left: 8px; right: 8px; bottom: calc(100% + 10px); max-width: 560px; padding: 12px 16px 13px;
+    background: var(--paper); color: var(--ink); border: 1px solid var(--paper-line); border-radius: 18px; box-shadow: var(--pop-shadow);
+    opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .16s ease, transform .16s ease, visibility .16s; pointer-events: none;
+  }
+  .dock.say-on .say { opacity: 1; visibility: visible; transform: none; }
+  .say b { display: block; font-size: 17px; font-weight: 700; line-height: 1.3; }
+  .say span { display: block; margin-top: 2px; font-size: 15.5px; line-height: 1.5; color: var(--soft); max-width: 46ch; }
+
+  .dock-controls { display: flex; align-items: center; gap: 8px; }
+  .timeline { position: relative; flex: 1; min-width: 96px; padding-top: 21px; }
+  .ticks { position: absolute; left: 8px; right: 8px; top: 0; height: 18px; }
+  .ticks i {
+    position: absolute; top: 0; left: calc(var(--x) * 100%); width: 18px; height: 18px; margin-left: -9px;
+    border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 700;
+    background: #e7edf5; color: #4d5e78; transition: background .2s ease, color .2s ease, box-shadow .2s ease;
+  }
+  .ticks i.done { background: var(--green-soft); color: var(--green); }
+  .ticks i.active { background: var(--orange); color: #fff; box-shadow: 0 0 0 3px rgba(249, 115, 22, .22); }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 8px; margin: 0;
+    border-radius: 99px; outline: none; cursor: pointer;
+    background: linear-gradient(90deg, var(--orange) 0%, var(--orange) var(--pct, 0%), #e2e8f0 var(--pct, 0%), #e2e8f0 100%);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--orange); box-shadow: 0 2px 7px rgba(234, 88, 12, .35); cursor: grab; transition: transform .12s ease;
+  }
+  input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: scale(1.1); }
+  input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid var(--orange); box-shadow: 0 2px 7px rgba(234, 88, 12, .35); cursor: grab; }
+  .time { font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 84px; text-align: right; }
+
+  .loop-toggle {
+    position: relative; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line);
+    background: #fff; box-shadow: 0 3px 8px rgba(30, 58, 95, .08); display: grid; place-items: center; cursor: pointer; color: var(--ink);
+  }
+  .loop-toggle input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .loop-toggle svg { width: 20px; height: 20px; pointer-events: none; }
+  .loop-toggle.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .loop-toggle[data-tip]::after { top: auto; bottom: calc(100% + 10px); right: auto; left: 50%; transform: translateX(-50%) translateY(3px); }
+  .loop-toggle[data-tip]:hover::after, .loop-toggle[data-tip]:focus-within::after { transform: translateX(-50%); }
+
+  /* ---------- quiet gesture hints (icons only; words on hover) ---------- */
+  .hint { position: absolute; left: 20px; bottom: 20px; display: flex; gap: 6px; align-items: center; pointer-events: none; }
+  .hint span[data-tip] { pointer-events: auto; position: relative; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #566a85; background: rgba(255, 255, 255, .62); border: 1px solid rgba(255, 255, 255, .95); }
+  .hint span svg { width: 17px; height: 17px; }
+  .hint span[data-tip]::after { top: auto; bottom: calc(100% + 8px); right: auto; left: 0; }
+  .hint span[data-tip]:hover::after { transform: none; }
+
+  /* ---------- loader / fatal ---------- */
+  #loader, #fatal {
+    position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: radial-gradient(900px 620px at 50% 40%, #ffffff 0%, #eef4fb 55%, #d9e5f4 100%);
+  }
+  #loader { transition: opacity .45s ease; }
+  #loader.hide { opacity: 0; pointer-events: none; }
+  .spinner { width: 38px; height: 38px; border-radius: 50%; border: 4px solid #fed7aa; border-top-color: var(--orange); animation: spin .85s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #fatal[hidden] { display: none; }
+  #fatal { padding: 24px; text-align: left; background: rgba(246, 249, 253, .97); }
+  #fatal .fatal-box { max-width: 480px; background: var(--paper); border: 1px solid var(--paper-line); border-radius: 20px; padding: 22px 24px 20px; box-shadow: var(--pop-shadow); }
+  #fatal h2 { margin: 0 0 8px; font-size: 21px; line-height: 1.3; }
+  #fatal p { margin: 0; font-size: 16.5px; line-height: 1.55; color: var(--soft); }
+  #fatal code { font-family: ui-monospace, Consolas, monospace; font-size: 14px; background: #eef2f7; padding: 2px 6px; border-radius: 6px; color: var(--ink); }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 1040px) { .hint { display: none; } }
+  @media (max-width: 860px) {
+    .steps { display: none; }
+    .view-tools { display: none; }
+    .controls-top { display: flex; gap: 6px; position: absolute; top: 12px; right: 12px; z-index: 20; }
+    .brand { top: 12px; left: 12px; max-width: calc(100vw - 164px); }
+    .brand h1 { font-size: 16px; }
+    .dock { bottom: 10px; padding: 9px 10px; gap: 6px; }
+  }
+  @media (max-width: 720px) {
+    .brand h1 { display: none; }
+  }
+  @media (max-width: 520px) {
+    .brand { padding: 5px; gap: 5px; max-width: calc(100vw - 156px); }
+    .brand-mark { width: 34px; height: 34px; flex-basis: 34px; border-radius: 10px; }
+    .brand-mark svg { width: 21px; height: 21px; }
+    .ver-switch { gap: 3px; padding: 3px; border-radius: 12px; }
+    .ver-opt { min-width: 40px; height: 38px; padding: 0 3px; border-radius: 9px; }
+    .ver-opt b { font-size: 13px; }
+    .ver-opt span { font-size: 9px; letter-spacing: 0; }
+    .controls-top { gap: 5px; top: 10px; right: 9px; }
+    .controls-top .ctl { flex-basis: 42px; width: 42px; height: 42px; }
+    .time { min-width: 0; }
+    .time-total { display: none; }
+    .dock-controls { gap: 6px; }
+  }
+  @media (max-width: 380px) {
+    .brand { max-width: calc(100vw - 156px); }
+    .ver-opt { min-width: 36px; padding: 0 2px; }
+    .ver-opt b { font-size: 12.5px; }
+    .ver-opt span { font-size: 8.5px; }
+    .controls-top .ctl { flex-basis: 40px; width: 40px; height: 40px; }
+    .ticks i { width: 16px; height: 16px; margin-left: -8px; font-size: 10px; }
+  }
+  @media (max-height: 560px) {
+    .steps { top: 66px; padding: 6px; }
+    .step { height: 52px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01ms !important; }
+    .spinner { animation-duration: 2s; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+  }
+}
+</script>
+<script>
+  // Registered early: restricted previews (e.g. sandboxed workspace previews) may block the CDN
+  window.__cdnBlocked = false;
+  document.addEventListener('securitypolicyviolation', function (e) {
+    if (e.blockedURI && e.blockedURI.indexOf('cdn.jsdelivr.net') !== -1) {
+      window.__cdnBlocked = true;
+      if (window.__showCdnFatal) window.__showCdnFatal();
+    }
+  });
+</script>
+</head>
+<body>
+<canvas id="scene" aria-label="3D animation: a LEGO adapter is fitted to a small servo motor, then turns a 2×2 brick or drives a crank slider, rack or Scotch yoke"></canvas>
+
+<div id="ui">
+  <header class="brand card">
+    <div class="brand-head">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <rect x="4" y="9" width="16" height="10" rx="2.2" fill="#fff" fill-opacity=".95"/>
+          <rect x="6.3" y="5.2" width="4.2" height="4.2" rx="1.4" fill="#fff" fill-opacity=".95"/>
+          <rect x="13.5" y="5.2" width="4.2" height="4.2" rx="1.4" fill="#fff" fill-opacity=".95"/>
+          <circle cx="12" cy="14" r="1.9" fill="#ea580c"/>
+        </svg>
+      </div>
+      <h1>Servo <span class="arr" aria-hidden="true">→</span> LEGO</h1>
+    </div>
+    <div class="ver-switch" id="ver-switch" role="radiogroup" aria-label="Adapter version">
+      <button class="ver-opt" id="ver-v1" type="button" role="radio" aria-checked="true" aria-label="V1, LEGO plate, bare shaft, plain sides">
+        <b>V1</b><span>Plain</span>
+      </button>
+      <button class="ver-opt" id="ver-v2" type="button" role="radio" aria-checked="false" aria-label="V2, LEGO plate, bare shaft, two studs on every side">
+        <b>V2</b><span>Sides</span>
+      </button>
+      <button class="ver-opt" id="ver-v3" type="button" role="radio" aria-checked="false" aria-label="V3, eccentric crank hub with link rod and slider">
+        <b>V3</b><span>Crank</span>
+      </button>
+      <button class="ver-opt" id="ver-v4" type="button" role="radio" aria-checked="false" aria-label="V4, pinion hub driving a linear rack">
+        <b>V4</b><span>Rack</span>
+      </button>
+      <button class="ver-opt" id="ver-v5" type="button" role="radio" aria-checked="false" aria-label="V5, Scotch yoke reciprocator">
+        <b>V5</b><span>Yoke</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="view-tools">
+    <button class="ctl" id="explode-btn" type="button" aria-label="Show exploded view" data-tip="Exploded">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v5"/><path d="m9 6 3-3 3 3"/><path d="M12 21v-5"/><path d="m9 18 3 3 3-3"/></svg>
+    </button>
+    <button class="ctl" id="reset-btn" type="button" aria-label="Reset camera view" data-tip="Reset view">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+    </button>
+    <button class="ctl" id="spin-btn" type="button" aria-pressed="false" aria-label="Auto-rotate camera" data-tip="Auto-rotate">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4"/><path d="M12 3v18"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>
+    </button>
+  </div>
+
+  <div class="controls-top" id="mobile-tools"></div>
+
+  <aside class="steps card" aria-label="Steps">
+    <ol class="step-list" id="step-list"></ol>
+  </aside>
+
+  <div id="annotations"></div>
+
+  <section class="dock card" id="dock" aria-label="Animation controls">
+    <div class="dock-head">
+      <div class="now-chip" id="now-btn" aria-live="polite">
+        <span class="now-num" id="now-num">1</span>
+        <span class="now-ico" id="now-ico" aria-hidden="true"></span>
+      </div>
+      <span class="angle-pill" id="angle-pill" hidden>0°</span>
+      <span class="grow"></span>
+    </div>
+    <div class="dock-controls">
+      <button class="ctl primary" id="play-btn" type="button" aria-label="Play animation"></button>
+      <button class="ctl" id="replay-btn" type="button" aria-label="Replay from the start" data-tip="Replay" data-tip-pos="up"></button>
+      <div class="timeline">
+        <div class="ticks" id="ticks" aria-hidden="true"></div>
+        <input type="range" id="scrub" min="0" max="18.5" step="0.005" value="0" aria-label="Timeline">
+      </div>
+      <span class="time" aria-hidden="true"><span id="time-cur">0:00</span><span class="time-total"> / 0:18</span></span>
+      <label class="loop-toggle" id="loop-label" data-tip="Loop">
+        <input type="checkbox" id="loop-chk" aria-label="Loop animation">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3.5 20.5 7 17 10.5"/><path d="M3.5 11V9a2 2 0 0 1 2-2h15"/><path d="M7 20.5 3.5 17 7 13.5"/><path d="M20.5 13v2a2 2 0 0 1-2 2h-15"/></svg>
+      </label>
+    </div>
+  </section>
+
+  <div class="hint" aria-hidden="true">
+    <span data-tip="Orbit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.35-5.65"/><path d="M20 4.5V9h-4.5"/></svg></span>
+    <span data-tip="Zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/><path d="M8 10.5h5M10.5 8v5"/></svg></span>
+    <span data-tip="Pan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></span>
+  </div>
+</div>
+
+<div id="loader" role="status" aria-live="polite">
+  <div class="spinner" aria-hidden="true"></div>
+  <span class="sr-only">Loading 3D model</span>
+</div>
+
+<div id="fatal" hidden>
+  <div class="fatal-box">
+    <h2 id="fatal-title"></h2>
+    <p id="fatal-msg"></p>
+  </div>
+</div>
+
+<span class="sr-only" id="sr-status" aria-live="polite"></span>
+
+<!-- Embedded GLB (base64) so index.html works directly from disk without a web server -->
+<script id="glb-v1" type="application/octet-stream">__GLB_V1__</script>
+<script id="glb-v2" type="application/octet-stream">__GLB_V2__</script>
+<script id="glb-v3" type="application/octet-stream">__GLB_V3__</script>
+<script id="glb-v4" type="application/octet-stream">__GLB_V4__</script>
+<script id="glb-v5" type="application/octet-stream">__GLB_V5__</script>
+
+<script>
+  // Friendly failure message if the CDN modules never arrive (offline / blocked CDN)
+  window.__showFatal = function (title, msg) {
+    document.getElementById('fatal-title').textContent = title;
+    document.getElementById('fatal-msg').innerHTML = msg;
+    document.getElementById('fatal').hidden = false;
+    document.getElementById('loader').classList.add('hide');
+  };
+  window.__showCdnFatal = function () {
+    if (window.__viewerReady) return;
+    window.__showFatal(
+      'The 3D viewer could not start here',
+      'This preview blocks outside scripts. Open <code>index.html</code> in Edge, Chrome or Firefox, or serve the folder: <code>python -m http.server 8765</code> then go to <code>http://localhost:8765/index.html</code>.'
+    );
+  };
+  if (window.__cdnBlocked) window.__showCdnFatal();
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      if (!window.__viewerReady) {
+        window.__showFatal(
+          'The 3D viewer could not start here',
+          'It needs internet to load <code>three@0.188.0</code> from jsDelivr. Open <code>index.html</code> in Edge, Chrome or Firefox. If a preview blocks outside scripts, serve the folder with <code>python -m http.server 8765</code> and go to <code>http://localhost:8765/index.html</code>.'
+        );
+      }
+    }, 12000);
+  });
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ---------------------------------------------------------------
+   Timing & choreography (all distances in mm, angles in degrees)
+   --------------------------------------------------------------- */
+/* Crank motion shared by V3 / V4 / V5: 2 s per cycle, returns to rest after
+   6 s (3 whole cycles), so the mechanism is always at rest at the end. */
+const crankPhase = tTurn => Math.PI * Math.min(Math.max(tTurn, 0), 6.0);
+const crankSweep = tTurn => 90 * (1 - Math.cos(crankPhase(tTurn)));   // 0 -> 180 -> 0 deg
+const CRANK_R = 4.3;        // V3 hub +X crank hole radius -> 8.6 mm stroke
+const ROD_L = 24.0;         // V3 link rod centre-to-centre
+const PINION_RP = 6.0;      // V4 pinion pitch radius (module 1.0, 12 teeth)
+
+const VERSIONS = {
+  v1: {
+    glb: 'glb-v1',
+    parts: ['spline', 'adapter', 'screw', 'brick'],
+    lift: { adapter: 50, screw: 74, brick: 86 },
+    steps: [
+      { key: 'adapter', start: 0.90,  end: 3.40,  icon: 'adapter', title: 'Adapter' },
+      { key: 'screw',   start: 3.65,  end: 6.05,  icon: 'screw',   title: 'Screw' },
+      { key: 'brick',   start: 6.30,  end: 8.70,  icon: 'brick',   title: 'Brick' },
+      { key: 'turn',    start: 8.95,  end: 13.95, icon: 'turn',    title: 'Turn' }
+    ],
+    end: 16.2,
+    annos: [
+      { part: 'adapter', pos: st => new THREE.Vector3(8.4, 4.3 + (st.offs.adapter || 0), 0) },
+      { part: 'screw',   pos: st => new THREE.Vector3(2.3, 5.2 + (st.offs.screw || 0), 0) },
+      { part: 'brick',   pos: st => new THREE.Vector3(8.0, 11.9 + (st.offs.brick || 0), -8.0) },
+      { part: 'turn',    pos: () => new THREE.Vector3(6.5, 1.0, 0) }
+    ]
+  },
+  v2: {
+    glb: 'glb-v2',
+    parts: ['spline', 'adapter', 'screw', 'brick'],
+    lift: { adapter: 50, screw: 74, brick: 86 },
+    steps: [
+      { key: 'adapter', start: 0.90,  end: 3.40,  icon: 'adapter', title: 'Adapter' },
+      { key: 'screw',   start: 3.65,  end: 6.05,  icon: 'screw',   title: 'Screw' },
+      { key: 'brick',   start: 6.30,  end: 8.70,  icon: 'brick',   title: 'Brick' },
+      { key: 'turn',    start: 8.95,  end: 13.95, icon: 'turn',    title: 'Turn' }
+    ],
+    end: 16.2,
+    annos: [
+      { part: 'adapter', pos: st => new THREE.Vector3(8.4, 4.3 + (st.offs.adapter || 0), 0) },
+      { part: 'screw',   pos: st => new THREE.Vector3(2.3, 5.2 + (st.offs.screw || 0), 0) },
+      { part: 'brick',   pos: st => new THREE.Vector3(8.0, 11.9 + (st.offs.brick || 0), -8.0) },
+      { part: 'turn',    pos: () => new THREE.Vector3(6.5, 1.0, 0) }
+    ]
+  },
+  /* ---- V3: eccentric crank hub + link rod + slider on the printed dock ---- */
+  v3: {
+    glb: 'glb-v3',
+    parts: ['spline', 'adapter', 'screw', 'cap', 'pin', 'rod', 'slider'],
+    stator: ['rod', 'slider'],            // ride the dock: never spin with the rotor
+    lift: { adapter: 50, screw: 70, cap: 80, slider: 86, rod: 96, pin: 104 },
+    screwSpin: { pin: -720 },
+    cam: { x: 10, y: -9, dist: 212, expandY: 46 },
+    steps: [
+      { key: 'adapter', start: 0.50,  end: 2.50,  icon: 'adapter', title: 'Adapter' },
+      { key: 'screw',   start: 2.70,  end: 4.30,  icon: 'screw',   title: 'Screw' },
+      { key: 'cap',     start: 4.50,  end: 5.60,  icon: 'cap',     title: 'Cap' },
+      { key: 'slider',  start: 5.80,  end: 7.20,  icon: 'slider',  title: 'Slider' },
+      { key: 'rod',     start: 7.40,  end: 9.00,  icon: 'rod',     title: 'Link rod' },
+      { key: 'pin',     start: 9.20,  end: 10.40, icon: 'pin',     title: 'Crank pin' },
+      { key: 'turn',    start: 10.70, end: 16.70, icon: 'turn',    title: 'Crank' }
+    ],
+    end: 18.7,
+    annos: [
+      { part: 'adapter', pos: st => new THREE.Vector3(8.4, 4.3 + (st.offs.adapter || 0), 0) },
+      { part: 'screw',   pos: st => new THREE.Vector3(2.3, 5.2 + (st.offs.screw || 0), 0) },
+      { part: 'cap',     pos: st => new THREE.Vector3(3.4, 5.7 + (st.offs.cap || 0), 0) },
+      { part: 'slider',  pos: st => new THREE.Vector3(28.3, 11.7 + (st.offs.slider || 0), 3.0) },
+      { part: 'rod',     pos: st => new THREE.Vector3(16.3, 10.9 + (st.offs.rod || 0), 3.2) },
+      { part: 'pin',     pos: st => new THREE.Vector3(4.3, 12.5 + (st.offs.pin || 0), 0) },
+      { part: 'turn',    pos: () => new THREE.Vector3(10.5, 10.9, 0) }
+    ],
+    /* θ sweeps 0..180 deg: crank pin at (r cosθ, r sinθ), slider pin at
+       qx = r cosθ + sqrt(L² - r² sin²θ), the rod spans pin -> slider pin. */
+    drive(tTurn) {
+      const th = degToRad(crankSweep(tTurn));
+      const px = CRANK_R * Math.cos(th), py = CRANK_R * Math.sin(th);
+      const qx = px + Math.sqrt(ROD_L * ROD_L - py * py);
+      return {
+        rotorDeg: th * 180 / Math.PI,
+        parts: {
+          slider: { dx: qx - (CRANK_R + ROD_L) },
+          rod: {
+            dx: (px + qx) / 2 - (CRANK_R + ROD_L / 2),
+            dz: -py / 2,                        // three z = -sculta y
+            ry: Math.atan2(-py, qx - px)
+          }
+        }
+      };
+    }
+  },
+  /* ---- V4: 12-tooth pinion hub + linear rack on the printed dock ---- */
+  v4: {
+    glb: 'glb-v4',
+    parts: ['spline', 'adapter', 'screw', 'cap', 'rack'],
+    stator: ['rack'],
+    lift: { adapter: 50, screw: 70, cap: 80, rack: 92 },
+    cam: { x: 6, y: -9, dist: 212, expandY: 42 },
+    steps: [
+      { key: 'adapter', start: 0.50, end: 2.50,  icon: 'adapter', title: 'Pinion hub' },
+      { key: 'screw',   start: 2.70, end: 4.30,  icon: 'screw',   title: 'Screw' },
+      { key: 'cap',     start: 4.50, end: 5.60,  icon: 'cap',     title: 'Cap' },
+      { key: 'rack',    start: 5.80, end: 8.20,  icon: 'rack',    title: 'Rack' },
+      { key: 'turn',    start: 8.50, end: 14.50, icon: 'turn',    title: 'Rack drive' }
+    ],
+    end: 16.5,
+    annos: [
+      { part: 'adapter', pos: st => new THREE.Vector3(8.4, 4.3 + (st.offs.adapter || 0), 0) },
+      { part: 'screw',   pos: st => new THREE.Vector3(2.3, 5.2 + (st.offs.screw || 0), 0) },
+      { part: 'cap',     pos: st => new THREE.Vector3(3.4, 5.7 + (st.offs.cap || 0), 0) },
+      { part: 'rack',    pos: st => new THREE.Vector3(4.75, 9.4 + (st.offs.rack || 0), -9.0) },
+      { part: 'turn',    pos: () => new THREE.Vector3(8.0, 9.5, -7.5) }
+    ],
+    /* Pinion turns +/-45 deg; the rack (pitch line on +Y) moves -X by rp * θ. */
+    drive(tTurn) {
+      const deg = 45 * Math.sin(crankPhase(tTurn));
+      return {
+        rotorDeg: deg,
+        parts: { rack: { dx: -PINION_RP * degToRad(deg) } }
+      };
+    }
+  },
+  /* ---- V5: Scotch yoke (slotted slide) on the V3 crank hub ---- */
+  v5: {
+    glb: 'glb-v5',
+    parts: ['spline', 'adapter', 'screw', 'cap', 'pin', 'yoke'],
+    stator: ['yoke'],
+    lift: { adapter: 50, screw: 70, cap: 80, yoke: 94, pin: 106 },
+    screwSpin: { pin: -720 },
+    cam: { x: 9, y: -9, dist: 212, expandY: 46 },
+    steps: [
+      { key: 'adapter', start: 0.50, end: 2.50,  icon: 'adapter', title: 'Adapter' },
+      { key: 'screw',   start: 2.70, end: 4.30,  icon: 'screw',   title: 'Screw' },
+      { key: 'cap',     start: 4.50, end: 5.60,  icon: 'cap',     title: 'Cap' },
+      { key: 'yoke',    start: 5.80, end: 8.10,  icon: 'yoke',    title: 'Scotch yoke' },
+      { key: 'pin',     start: 8.30, end: 9.50,  icon: 'pin',     title: 'Crank pin' },
+      { key: 'turn',    start: 9.80, end: 15.80, icon: 'turn',    title: 'Yoke drive' }
+    ],
+    end: 17.8,
+    annos: [
+      { part: 'adapter', pos: st => new THREE.Vector3(8.4, 4.3 + (st.offs.adapter || 0), 0) },
+      { part: 'screw',   pos: st => new THREE.Vector3(2.3, 5.2 + (st.offs.screw || 0), 0) },
+      { part: 'cap',     pos: st => new THREE.Vector3(3.4, 5.7 + (st.offs.cap || 0), 0) },
+      { part: 'yoke',    pos: st => new THREE.Vector3(22.0, 10.9 + (st.offs.yoke || 0), 5.2) },
+      { part: 'pin',     pos: st => new THREE.Vector3(4.3, 12.5 + (st.offs.pin || 0), 0) },
+      { part: 'turn',    pos: () => new THREE.Vector3(10.0, 10.9, 5.2) }
+    ],
+    /* Pin at (r cosθ, r sinθ) runs in the slot; slot centre follows the pin's
+       x so the yoke shifts dx = r cosθ - r (stroke 2r = 8.6 mm). */
+    drive(tTurn) {
+      const deg = crankSweep(tTurn);
+      return {
+        rotorDeg: deg,
+        parts: { yoke: { dx: CRANK_R * Math.cos(degToRad(deg)) - CRANK_R } }
+      };
+    }
+  }
+};
+let version = 'v1';
+let STEPS = VERSIONS.v1.steps;
+let END = VERSIONS.v1.end;
+const ROT_KEYS = [[0, 0], [1.5, 75], [1.9, 75], [3.9, -60], [4.3, -60], [5.0, 0]];
+const HOME_MAX_UP = 86;
+const HOME_TARGET = new THREE.Vector3(0, 0, 0);
+const HOME_DIR = new THREE.Vector3(170, 95, 270).normalize();
+const BASE_DIST = 190;        // camera distance when fully assembled
+const EXPAND_DIST = 230;      // extra distance when fully exploded (190 + 230 = 420)
+const BASE_TARGET_Y = -9;     // aims below the model so it sits above the control dock
+const EXPAND_TARGET_Y = 32;   // exploded stack: aim at y = 23 so the whole stack fits
+
+/* ---------------------------------------------------------------
+   Small helpers
+   --------------------------------------------------------------- */
+const clamp01 = x => Math.min(1, Math.max(0, x));
+const easeInOutCubic = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+const degToRad = d => d * Math.PI / 180;
+const fmtTime = t => {
+  const s = Math.floor(t + 1e-6);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+};
+const $ = id => document.getElementById(id);
+
+/* ---------------------------------------------------------------
+   Icons
+   --------------------------------------------------------------- */
+const S = inner => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+const ICONS = {
+  layers:  S('<path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/>'),
+  horn:    S('<path d="M12 3.5v17M3.5 12h17"/><circle cx="12" cy="12" r="3.1" fill="currentColor" stroke="none"/>'),
+  spline:  S('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/><path d="M12 4v2.4M12 17.6V20M4 12h2.4M17.6 12H20"/>'),
+  adapter: S('<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9.2" cy="9.2" r="1.55" fill="currentColor" stroke="none"/><circle cx="14.8" cy="9.2" r="1.55" fill="currentColor" stroke="none"/><circle cx="9.2" cy="14.8" r="1.55" fill="currentColor" stroke="none"/><circle cx="14.8" cy="14.8" r="1.55" fill="currentColor" stroke="none"/>'),
+  screw:   S('<path d="M7.5 4h9"/><path d="M9.5 4v3h5V4"/><path d="M9.5 7h5v10.5L12 20l-2.5-2.5V7Z"/><path d="M9.5 11h5M9.5 14.2h5"/>'),
+  brick:   S('<rect x="3.5" y="9.5" width="17" height="9.5" rx="1.8"/><path d="M7 9.5V7.2h3.6v2.3M13.4 9.5V7.2H17v2.3"/>'),
+  cap:     S('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.8"/><path d="M9.8 12h4.4M12 9.8v4.4"/>'),
+  pin:     S('<path d="M8.5 4.2h7"/><path d="M9.6 4.2v3h4.8v-3"/><path d="M12 7.2V20"/><path d="M9.7 15.8h4.6"/>'),
+  rod:     S('<circle cx="7" cy="17" r="3.3"/><circle cx="17" cy="7" r="3.3"/><path d="M9.35 14.65 14.65 9.35"/>'),
+  slider:  S('<path d="M2 12.6h20"/><rect x="7.6" y="7" width="8.8" height="11" rx="1.9"/><path d="M12 7V3.8"/>'),
+  rack:    S('<path d="M2.5 6.4h19"/><path d="M5 6.4v2.3M8.4 6.4v2.3M11.8 6.4v2.3M15.2 6.4v2.3M18.6 6.4v2.3"/><circle cx="11" cy="16" r="4"/><circle cx="11" cy="16" r="1.3" fill="currentColor" stroke="none"/>'),
+  yoke:    S('<rect x="3" y="6" width="18" height="12" rx="2.6"/><rect x="10.1" y="8.2" width="3.8" height="7.6" rx="1.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>'),
+  turn:    S('<path d="M20 12a8 8 0 1 1-2.35-5.65"/><path d="M20 4.5V9h-4.5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>'),
+  check:   S('<circle cx="12" cy="12" r="9"/><path d="m8 12.4 2.8 2.8L16.2 9.6"/>'),
+  play:    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.8l10.2-6.8c.6-.4.6-1.2 0-1.6L9.6 4.4C8.9 3.9 8 4.4 8 5.2Z"/></svg>',
+  pause:   '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>',
+  replay:  S('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'),
+  explode: S('<path d="M12 3v5"/><path d="m9 6 3-3 3 3"/><path d="M12 21v-5"/><path d="m9 18 3 3 3-3"/>'),
+  reset:   S('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'),
+  spin:    S('<ellipse cx="12" cy="12" rx="9" ry="4"/><path d="M12 3v18"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>')
+};
+
+/* ---------------------------------------------------------------
+   DOM
+   --------------------------------------------------------------- */
+const canvas = $('scene');
+const loaderEl = $('loader');
+const scrub = $('scrub');
+const timeCur = $('time-cur');
+const playBtn = $('play-btn');
+const replayBtn = $('replay-btn');
+const loopChk = $('loop-chk');
+const loopLabel = $('loop-label');
+const explodeBtn = $('explode-btn');
+const resetBtn = $('reset-btn');
+const spinBtn = $('spin-btn');
+const nowBtn = $('now-btn');
+const nowNum = $('now-num');
+const nowIco = $('now-ico');
+const stepList = $('step-list');
+const ticksEl = $('ticks');
+const anglePill = $('angle-pill');
+const annoLayer = $('annotations');
+const VER_KEYS = ['v1', 'v2', 'v3', 'v4', 'v5'];
+const verBtns = {};
+VER_KEYS.forEach(k => { verBtns[k] = $('ver-' + k); });
+const timeTotal = document.querySelector('.time-total');
+const srStatus = $('sr-status');
+
+/* ---------------------------------------------------------------
+   Steps sidebar (number + icon only)
+   --------------------------------------------------------------- */
+const stepEls = [];
+const tickEls = [];
+function rebuildSteps() {
+  STEPS = VERSIONS[version].steps;
+  END = VERSIONS[version].end;
+  scrub.max = String(END);
+  if (timeTotal) timeTotal.textContent = ' / ' + fmtTime(END);
+  stepList.innerHTML = '';
+  ticksEl.innerHTML = '';
+  stepEls.length = 0;
+  tickEls.length = 0;
+  STEPS.forEach((s, i) => {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'step';
+    btn.setAttribute('aria-label', 'Step ' + (i + 1) + ': ' + s.title);
+    btn.innerHTML = '<span class="tip" aria-hidden="true"><b>' + s.title + '</b></span>'
+      + '<span class="num" aria-hidden="true">' + (i + 1) + '</span>'
+      + '<span class="ico" aria-hidden="true">' + ICONS[s.icon] + '</span>';
+    btn.addEventListener('click', () => { seek(s.start + 0.001); setPlaying(true); });
+    li.appendChild(btn);
+    stepList.appendChild(li);
+    stepEls.push(btn);
+
+    const tick = document.createElement('i');
+    tick.textContent = String(i + 1);
+    tick.style.setProperty('--x', (s.start / END).toFixed(4));
+    ticksEl.appendChild(tick);
+    tickEls.push(tick);
+  });
+}
+
+/* Mobile duplicate of the view tools (shown via CSS on narrow screens) */
+const mobileTools = $('mobile-tools');
+[explodeBtn, resetBtn, spinBtn].forEach(b => {
+  const c = b.cloneNode(true);
+  c.removeAttribute('id');
+  c.addEventListener('click', () => b.click());
+  mobileTools.appendChild(c);
+});
+
+/* ---------------------------------------------------------------
+   3D markers: numbers only
+   --------------------------------------------------------------- */
+let markerEls = [];
+function rebuildMarkers() {
+  annoLayer.innerHTML = '';
+  markerEls = VERSIONS[version].annos.map((a, i) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'marker';
+    el.hidden = true;
+    el.setAttribute('aria-label', 'Part ' + (i + 1));
+    el.innerHTML = '<span class="m-num" aria-hidden="true">' + (i + 1) + '</span>';
+    annoLayer.appendChild(el);
+    return el;
+  });
+}
+
+function syncVersionButtons() {
+  VER_KEYS.forEach(k => {
+    if (!verBtns[k]) return;
+    verBtns[k].setAttribute('aria-checked', String(version === k));
+  });
+  const active = verBtns[version];
+  if (active && active.scrollIntoView) {
+    try { active.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (err) { /* older browsers */ }
+  }
+}
+
+/* ---------------------------------------------------------------
+   Timeline state machine (deterministic so scrubbing works both ways)
+   --------------------------------------------------------------- */
+function computeState(t) {
+  const cfg = VERSIONS[version];
+  const hop = (p, amp) => (amp > 0 && p > 0.86) ? amp * Math.sin(Math.PI * (p - 0.86) / 0.14) : 0;
+  const s = {
+    offs: {},
+    spins: {},
+    moves: {},
+    rotorDeg: 0,
+    phase: 'intro',
+    active: -1,
+    expand: 0,
+    t
+  };
+
+  cfg.steps.forEach(step => {
+    if (step.key === 'turn') return;
+    const p = clamp01((t - step.start) / (step.end - step.start));
+    const e = easeInOutCubic(p);
+    const lift = cfg.lift[step.key] || 0;
+    let off = lift * (1 - e);
+    if (step.key === 'adapter') off += hop(p, 0.7);
+    if (step.key === 'brick') off += hop(p, 0.9);
+    s.offs[step.key] = off;
+    if (step.key === 'horn') s.spins.horn = degToRad(-40 * (1 - e));
+    if (step.key === 'adapter') s.spins.adapter = degToRad(30 * (1 - easeOutCubic(p)));
+    if (step.key === 'screw') s.spins.screw = degToRad(-1080 * e);
+    if (cfg.screwSpin && cfg.screwSpin[step.key]) s.spins[step.key] = degToRad(cfg.screwSpin[step.key] * e);
+  });
+
+  const lifts = Object.keys(cfg.lift).map(k => (s.offs[k] || 0) / cfg.lift[k]);
+  s.expand = clamp01(Math.max(0, ...lifts));
+
+  if (t >= cfg.steps[0].start) {
+    let active = 0;
+    for (let i = cfg.steps.length - 1; i >= 0; i--) {
+      if (t >= cfg.steps[i].start) { active = i; break; }
+    }
+    s.active = active;
+    s.phase = t >= cfg.steps[cfg.steps.length - 1].end ? 'done' : 'step';
+  }
+
+  const turn = cfg.steps[cfg.steps.length - 1];
+  const tTurn = t - turn.start;
+  if (tTurn > 0) {
+    if (cfg.drive) {
+      /* V3 / V4 / V5: rotor angle + linear-slide offsets come from the mechanism */
+      const d = cfg.drive(tTurn);
+      s.rotorDeg = d.rotorDeg || 0;
+      if (d.parts) s.moves = d.parts;
+    } else {
+      const pt = Math.min(tTurn, 5.0);
+      for (let i = 0; i < ROT_KEYS.length - 1; i++) {
+        const a = ROT_KEYS[i], b = ROT_KEYS[i + 1];
+        if (pt <= b[0]) {
+          const u = clamp01((pt - a[0]) / (b[0] - a[0]));
+          s.rotorDeg = a[1] + (b[1] - a[1]) * easeInOutCubic(u);
+          break;
+        }
+      }
+    }
+  }
+  return s;
+}
+/* ---------------------------------------------------------------
+   Three.js scene
+   --------------------------------------------------------------- */
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 8, 2200);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.085;
+controls.rotateSpeed = 0.75;
+controls.zoomSpeed = 0.85;
+controls.panSpeed = 0.8;
+controls.minDistance = 75;
+controls.maxDistance = 620;
+controls.minPolarAngle = 0.12;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.autoRotateSpeed = 0.85;
+controls.target.copy(HOME_TARGET);
+
+let autoCam = true;                       // frames the exploded stack; pauses when the user orbits
+const camTargetGoal = new THREE.Vector3();
+const camPosGoal = new THREE.Vector3();
+
+function aspectZoom() {
+  const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+  if (aspect < 0.68) return 1.34;
+  if (aspect < 0.95) return 1.15;
+  return 1;
+}
+function frameCamera(st, snap) {
+  if (!autoCam) return;
+  const exp = st ? st.expand : 0;
+  const cam = VERSIONS[version].cam || {};
+  const tx = cam.x || 0;
+  const ty = cam.y != null ? cam.y : BASE_TARGET_Y;
+  camTargetGoal.set(tx, ty + (cam.expandY != null ? cam.expandY : EXPAND_TARGET_Y) * exp, 0);
+  const d = ((cam.dist || BASE_DIST) + EXPAND_DIST * exp) * aspectZoom();
+  if (snap) {
+    controls.target.copy(camTargetGoal);
+    camera.position.copy(camTargetGoal).addScaledVector(HOME_DIR, d);
+  } else {
+    controls.target.lerp(camTargetGoal, 0.08);
+    camPosGoal.copy(controls.target).addScaledVector(HOME_DIR, d);
+    camera.position.lerp(camPosGoal, 0.08);
+  }
+  controls.update();
+}
+function resetView() {
+  autoCam = true;
+  frameCamera(ready ? computeState(t) : null, true);
+}
+controls.addEventListener('start', () => { autoCam = false; });
+frameCamera(null, true);
+
+/* Environment for nice metals/plastics */
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new RoomEnvironment();
+const envRT = pmrem.fromScene(envScene, 0.04);
+scene.environment = envRT.texture;
+scene.environmentIntensity = 0.72;
+if (typeof envScene.dispose === 'function') envScene.dispose();
+
+/* Lights */
+const hemi = new THREE.HemisphereLight(0xffffff, 0xd5e0ee, 0.55);
+scene.add(hemi);
+
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.35);
+keyLight.position.set(90, 180, 115);
+keyLight.target.position.set(0, 12, 0);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.left = -105;
+keyLight.shadow.camera.right = 105;
+keyLight.shadow.camera.top = 115;
+keyLight.shadow.camera.bottom = -105;
+keyLight.shadow.camera.near = 20;
+keyLight.shadow.camera.far = 520;
+keyLight.shadow.bias = -0.0006;
+keyLight.shadow.normalBias = 0.35;
+keyLight.shadow.radius = 4;
+scene.add(keyLight, keyLight.target);
+
+const fillLight = new THREE.DirectionalLight(0xbdd7ff, 0.85);
+fillLight.position.set(-120, 60, 90);
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight(0xffe4c4, 0.7);
+rimLight.position.set(-60, 80, -130);
+scene.add(rimLight);
+
+/* Stage disc */
+const stage = new THREE.Mesh(
+  new THREE.CylinderGeometry(47, 49.5, 2.2, 96),
+  new THREE.MeshStandardMaterial({ color: 0xf7f9fd, roughness: 0.9, metalness: 0.0 })
+);
+stage.position.y = -29.1;                 // top surface at y = -28.0 (bottom of the servo is -27.9)
+stage.receiveShadow = true;
+scene.add(stage);
+
+const stageRing = new THREE.Mesh(
+  new THREE.RingGeometry(39.6, 39.95, 128),
+  new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+);
+stageRing.rotation.x = -Math.PI / 2;
+stageRing.position.y = -27.96;
+scene.add(stageRing);
+
+/* Model groups:
+   - `model`  static servo (scaled m -> mm)
+   - `rotor`  parts that turn with the servo shaft; the group pivots on the shaft axis
+   - `stator` parts that ride the stationary dock (slides, rod, yoke, rack); each
+              pivots on its own centre and is positioned in world millimetres */
+let model = null;
+let rotor = null;
+let stator = null;
+const parts = {};
+const basePos = {};
+
+function disposeTree(root) {
+  root.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(m => { if (m && m.dispose) m.dispose(); });
+    }
+  });
+}
+function clearModel() {
+  if (rotor) { scene.remove(rotor); disposeTree(rotor); rotor = null; }
+  if (stator) { scene.remove(stator); disposeTree(stator); stator = null; }
+  if (model) { scene.remove(model); disposeTree(model); model = null; }
+  Object.keys(parts).forEach(k => { delete parts[k]; });
+  Object.keys(basePos).forEach(k => { delete basePos[k]; });
+}
+
+/* Sculta GLB nodes carry no transform: the geometry is baked in assembly
+   millimetres. Move the node origin to its bounding-box centre so rotation.y
+   spins the part about itself (needed for the V3 link rod). */
+function recenter(node) {
+  node.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(node);
+  const c = box.getCenter(new THREE.Vector3());
+  const s = node.scale.x || 1;
+  node.traverse(o => { if (o.isMesh) o.geometry.translate(-c.x / s, -c.y / s, -c.z / s); });
+  node.position.copy(c);
+}
+
+function initModel(gltf) {
+  clearModel();
+  model = new THREE.Group();
+  model.scale.setScalar(1000);            // GLB is in metres -> scene in millimetres
+  model.add(gltf.scene);
+  scene.add(model);
+
+  rotor = new THREE.Group();              // pivot exactly on the servo shaft axis
+  scene.add(rotor);
+  stator = new THREE.Group();             // dock-riding slides (world mm, identity)
+  scene.add(stator);
+
+  scene.updateMatrixWorld(true);
+  const free = VERSIONS[version].stator || [];
+  VERSIONS[version].parts.forEach(name => {
+    const node = gltf.scene.getObjectByName(name);
+    if (!node) { console.warn('Missing part in GLB:', name); return; }
+    if (free.indexOf(name) !== -1) {
+      stator.attach(node);                // keeps world transform; converts to mm space
+      recenter(node);                     // pivot on the part's own centre
+    } else {
+      rotor.attach(node);                 // keeps world transform; converts to mm space
+    }
+    basePos[name] = node.position.clone();
+    node.rotation.y = 0;
+    parts[name] = node;
+  });
+
+  [model, rotor, stator].forEach(root => root.traverse(o => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      if (o.material && 'envMapIntensity' in o.material) o.material.envMapIntensity = 0.95;
+    }
+  }));
+}
+
+function applyState(st) {
+  if (!rotor) return;
+  VERSIONS[version].parts.forEach(name => {
+    const node = parts[name];
+    if (!node || !basePos[name]) return;
+    const mv = st.moves[name];
+    node.position.x = basePos[name].x + ((mv && mv.dx) || 0);
+    node.position.y = basePos[name].y + (st.offs[name] || 0) + ((mv && mv.dy) || 0);
+    node.position.z = basePos[name].z + ((mv && mv.dz) || 0);
+    node.rotation.y = (st.spins[name] || 0) + ((mv && mv.ry) || 0);
+  });
+  rotor.rotation.y = degToRad(st.rotorDeg);
+}
+
+/* ---------------------------------------------------------------
+   HUD + numbered markers
+   --------------------------------------------------------------- */
+let hudSig = '';
+const tmpV = new THREE.Vector3();
+
+function phaseInfo(st) {
+  if (st.phase === 'intro') return { num: '', icon: 'layers', sr: 'Ready.' };
+  if (st.phase === 'done') return { num: '', icon: 'check', sr: 'Assembled.' };
+  const s = STEPS[st.active], n = st.active + 1;
+  return { num: String(n), icon: s.icon, sr: 'Step ' + n + ' of ' + STEPS.length + ': ' + s.title + '.' };
+}
+
+function updateHud(st) {
+  scrub.value = st.t.toFixed(3);
+  scrub.style.setProperty('--pct', (100 * st.t / END).toFixed(2) + '%');
+  timeCur.textContent = fmtTime(st.t);
+
+  const sig = st.phase + '|' + st.active;
+  if (sig !== hudSig) {
+    hudSig = sig;
+    const info = phaseInfo(st);
+    nowNum.textContent = info.num;
+    nowNum.classList.toggle('blank', info.num === '');
+    nowIco.innerHTML = ICONS[info.icon];
+    nowBtn.setAttribute('aria-label', info.sr);
+    srStatus.textContent = info.sr;
+    stepEls.forEach((el, i) => {
+      el.classList.toggle('active', st.phase === 'step' && i === st.active);
+      el.classList.toggle('done', st.phase === 'done' || (st.phase === 'step' && i < st.active));
+    });
+    tickEls.forEach((el, i) => {
+      el.classList.toggle('active', st.phase === 'step' && i === st.active);
+      el.classList.toggle('done', st.phase === 'done' || (st.phase === 'step' && i < st.active));
+    });
+  }
+
+  const showAngle = st.phase === 'step' && st.active === STEPS.length - 1 && STEPS[st.active].key === 'turn';
+  anglePill.hidden = !showAngle;
+  if (showAngle) {
+    const d = Math.round(st.rotorDeg);
+    anglePill.textContent = (d > 0 ? '+' : d < 0 ? '\u2212' : '') + Math.abs(d) + '°';
+    anglePill.setAttribute('aria-label', 'Servo angle ' + d + ' degrees');
+  }
+}
+
+function updateAnnotations(st) {
+  const w = window.innerWidth, h = window.innerHeight;
+  const annos = VERSIONS[version].annos;
+  for (let i = 0; i < markerEls.length; i++) {
+    const el = markerEls[i];
+    const step = STEPS[i];
+    const show = step && st.phase === 'step' && st.t >= step.start - 0.02 && st.t <= step.end + 0.12;
+    if (!show) {
+      if (!el.hidden) el.hidden = true;
+      continue;
+    }
+    tmpV.copy(annos[i].pos(st)).project(camera);
+    const onScreen = tmpV.z > -1 && tmpV.z < 1 && Math.abs(tmpV.x) < 1.05 && Math.abs(tmpV.y) < 1.05;
+    if (!onScreen) { el.hidden = true; continue; }
+    el.hidden = false;
+    const ax = (tmpV.x * 0.5 + 0.5) * w;
+    const ay = (-tmpV.y * 0.5 + 0.5) * h;
+    const x = Math.max(14, Math.min(ax + 16, w - 44));
+    const y = Math.max(80, Math.min(ay - 14, h - 190));
+    el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+    el.classList.toggle('flip', x > w - 200);
+  }
+}
+
+/* ---------------------------------------------------------------
+   Playback
+   --------------------------------------------------------------- */
+let t = 0;
+let playing = false;
+let ready = false;
+
+function syncPlayButton() {
+  playBtn.innerHTML = playing ? ICONS.pause : ICONS.play;
+  const label = playing ? 'Pause' : 'Play';
+  playBtn.setAttribute('aria-label', label + ' animation');
+  playBtn.dataset.tip = label;
+}
+function setPlaying(v) {
+  if (v && t >= END - 0.02) t = 0;
+  playing = v;
+  syncPlayButton();
+}
+function seek(newT) {
+  t = Math.min(END, Math.max(0, newT));
+  updateHud(computeState(t));
+}
+function replay() {
+  t = 0;
+  playing = true;
+  syncPlayButton();
+}
+
+replayBtn.innerHTML = ICONS.replay;
+syncPlayButton();
+rebuildSteps();
+rebuildMarkers();
+syncVersionButtons();
+
+playBtn.addEventListener('click', () => setPlaying(!playing));
+replayBtn.addEventListener('click', replay);
+loopChk.addEventListener('change', () => loopLabel.classList.toggle('on', loopChk.checked));
+explodeBtn.addEventListener('click', () => { playing = false; syncPlayButton(); t = 0; });
+resetBtn.addEventListener('click', resetView);
+spinBtn.addEventListener('click', () => {
+  controls.autoRotate = !controls.autoRotate;
+  spinBtn.setAttribute('aria-pressed', String(controls.autoRotate));
+  mobileTools.querySelectorAll('button').forEach(b => {
+    if (b.dataset.tip === 'Auto-rotate') b.setAttribute('aria-pressed', String(controls.autoRotate));
+  });
+});
+scrub.addEventListener('input', () => {
+  playing = false;
+  syncPlayButton();
+  t = parseFloat(scrub.value) || 0;
+});
+
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (e.code === 'Space') { if (tag === 'BUTTON') return; e.preventDefault(); setPlaying(!playing); }
+  else if (e.key === 'r' || e.key === 'R') replay();
+  else if (e.key === 'e' || e.key === 'E') { playing = false; syncPlayButton(); t = 0; }
+  else if (e.key === '1') setVersion('v1');
+  else if (e.key === '2') setVersion('v2');
+  else if (e.key === '3') setVersion('v3');
+  else if (e.key === '4') setVersion('v4');
+  else if (e.key === '5') setVersion('v5');
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+});
+
+/* ---------------------------------------------------------------
+   Load the embedded V1..V5 GLBs
+   --------------------------------------------------------------- */
+function decodeGlb(id) {
+  const el = document.getElementById(id);
+  if (!el) return null;
+  try {
+    const bin = atob(el.textContent.trim());
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  } catch (err) {
+    return null;
+  }
+}
+
+const glbCache = {};
+VER_KEYS.forEach(k => { glbCache[k] = decodeGlb('glb-' + k); });
+const gltfLoader = new GLTFLoader();
+let loadToken = 0;
+
+function showAssembled() {
+  playing = false;
+  syncPlayButton();
+  t = END;
+  const st = computeState(t);
+  applyState(st);
+  updateHud(st);
+  updateAnnotations(st);
+  frameCamera(st, true);
+}
+
+function parseVersion(next, first) {
+  const buf = glbCache[next];
+  if (!buf) {
+    window.__showFatal('Embedded model is damaged', 'Rebuild <code>index.html</code> with <code>tools/build-index.ps1</code>.');
+    return;
+  }
+  const token = ++loadToken;
+  gltfLoader.parse(buf.slice(0), '', gltf => {
+    if (token !== loadToken) return;
+    version = next;
+    rebuildSteps();
+    rebuildMarkers();
+    syncVersionButtons();
+    initModel(gltf);
+    hudSig = '';
+    ready = true;
+    window.__viewerReady = true;
+    $('fatal').hidden = true;
+    resetView();
+    if (first) {
+      t = 0;
+      loaderEl.classList.add('hide');
+      setTimeout(() => {
+        loaderEl.style.display = 'none';
+        const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduce) setPlaying(true);
+      }, 600);
+    } else {
+      showAssembled();
+    }
+  }, err => {
+    console.error(err);
+    window.__showFatal('Could not read the embedded 3D model', 'Rebuild <code>index.html</code> using <code>tools/build-index.ps1</code>.');
+  });
+}
+
+function setVersion(next) {
+  if (VER_KEYS.indexOf(next) === -1) return;
+  if (ready && next === version) return;
+  syncVersionButtons();
+  parseVersion(next, false);
+}
+
+VER_KEYS.forEach(k => {
+  if (verBtns[k]) verBtns[k].addEventListener('click', () => setVersion(k));
+});
+
+if (VER_KEYS.some(k => !glbCache[k])) {
+  window.__showFatal('Embedded model is damaged', 'Rebuild <code>index.html</code> with <code>tools/build-index.ps1</code>.');
+} else {
+  parseVersion('v1', true);
+}
+
+/* Debug / teacher hook (also handy for automated screenshots) */
+window.__viewer = {
+  seek(sec) { playing = false; syncPlayButton(); t = Math.min(END, Math.max(0, sec)); const st = computeState(t); frameCamera(st, true); updateHud(st); updateAnnotations(st); applyState(st); return st; },
+  play() { setPlaying(true); },
+  pause() { playing = false; syncPlayButton(); },
+  state() { return computeState(t); },
+  version() { return version; },
+  setVersion(v) { setVersion(v); },
+  isReady() { return ready; },
+  frame() { autoCam = true; frameCamera(computeState(t), true); },
+  markers() { return markerEls.map(el => ({ hidden: el.hidden, open: el.classList.contains('open'), flip: el.classList.contains('flip') })); },
+  debug: { scene, camera, controls, parts, THREE }
+};
+
+/* ---------------------------------------------------------------
+   Main loop
+   --------------------------------------------------------------- */
+let lastNow = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.06, Math.max(0, (now - lastNow) / 1000));
+  lastNow = now;
+
+  if (ready) {
+    if (playing) {
+      t += dt;
+      if (t >= END) {
+        if (loopChk.checked) t = 0;
+        else { t = END; playing = false; syncPlayButton(); }
+      }
+    }
+    const st = computeState(t);
+    applyState(st);
+    frameCamera(st, false);
+    controls.update();
+    updateHud(st);
+    updateAnnotations(st);
+  }
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
