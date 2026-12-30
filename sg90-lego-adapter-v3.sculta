@@ -1,44 +1,27 @@
-# SG90 9g Micro Servo -> LEGO 2x2 Adapter - VERSION 3 (eccentric crank hub)
+# SG90 9g Micro Servo -> V3 eccentric cam adaptor (direct spline mount)
 #
-# V2 (21-tooth spline socket, plate-only, 4 top studs, 8 side studs, M2 x 8
-# screw + gear cap) plus four flush eccentric M2 crank-pin holes in the top
-# face for converting the servo's rotation into linear / reciprocating /
-# oscillating motion with a link rod (see sg90-lego-crank-rod.sculta).
+# Part 1 of 2 for the V3 cam pair. It mounts straight on the servo's 21-tooth
+# output spline (same press-fit socket, M2 x 8 pan-head mount screw and
+# counterbore as V1/V2 - NO LEGO plate, NO dock). A raised eccentric cam lobe
+# stands on the hub top and runs inside the slot of the V3 cam follower
+# (sg90-lego-cam-follower.sculta), turning servo rotation into 10.4 mm of
+# linear reciprocation.
 #
-# Crank radii and strokes (stroke = 2 x radius for a Scotch yoke / crank-slider):
-#   +X hole: r = 4.3 mm -> 8.6 mm stroke
-#   +Y hole: r = 4.9 mm -> 9.8 mm stroke
-#   -X hole: r = 5.5 mm -> 11.0 mm stroke
-#   -Y hole: r = 6.1 mm -> 12.2 mm stroke
-# The four holes sit on the four axes, so pick the radius you need and align
-# the mechanism (guide / rocker) with that hole's direction. The holes are
-# flush with the top face and keep 1.1-1.4 mm from the plate edges and >=0.55 mm
-# from the stud bases, so the 4 LEGO studs still work as a normal 2x2 plate.
+# Cam geometry:
+#   eccentricity e = 5.2 mm  -> stroke = 2 x e = 10.4 mm
+#   lobe radius  R = 2.4 mm  (lobe dia 4.8)
+# The lobe sits on +X at rotor 0 deg. It stays 2.8 mm clear of the plate
+# centre, so the M2 screw head and the shared sg90-lego-screw-cap.sculta
+# remain fully accessible in the hub-top counterbore (cap sits flush at the
+# hub top, Z = 8.6). The lobe runs Z = 8.6..11.6; the follower plate rides
+# 0.3 mm above it (see sg90-lego-fit-demo-v3.sculta).
 #
-# Pin: M2 screw threaded into the printed hole (5 mm deep). An M2 x 10 pan-head
-# screw is exactly right for the 3 mm rod: 5 mm in the hub, 2 mm across the
-# stud gap, 3 mm through the rod, then the head clamps it. Use M2 x 12 if you
-# want to add an M2 nut, or a 2 mm steel rod if you prefer a plain pin.
-# The link rod rides on the stud tops (2 mm above the top face).
+# Print: socket mouth on the bed, straight up, no supports, 0.12 mm layers
+# (or finer for the spline teeth). M2 x 8 mount screw; cap optional.
 #
-# Print: socket mouth on the bed, studs up, no supports, 0.12 mm layers (or finer).
-# Screw (mounting): M2 x 8 mm pan-head. Cap: sg90-lego-screw-cap.sculta.
-#
-# Units: millimetres. Z is up. Plate centered on X=Y=0, underside at Z=0.
+# Units: millimetres. Z is up. Hub centred on X=Y=0, underside at Z=0.
 
 units("mm")
-
-# ---------------- LEGO 2x2 interface ----------------
-pitch      = 8.0      # stud spacing (LEGO system)
-plate_w    = 16.0     # 2 x 2 studs -> 16 x 16 mm plate
-plate_t    = 8.6      # body thickness: 5.8 mm below counterbore + 2.8 mm deep pocket for screw head + cap
-corner_r   = 1.0      # corner rounding of the plate
-
-# Studs sized from real LEGO clutch measurements (V2 values: strong grip).
-stud_d     = 5.02     # stud OD: oversize vs 4.80 tube ID for strong printed clutch
-stud_h     = 2.00     # exposed stud height (taller than 1.7 so bricks seat fully)
-stud_ch    = 0.25     # small top chamfer: radial depth = height
-stud_nt    = 40       # stud segments
 
 # ---------------- SG90 21-tooth spline (shaft) reference dimensions ----------------
 spl_teeth    = 21        # SG90 / MG90S output spline tooth count
@@ -50,7 +33,7 @@ spl_pitch_a  = 2 * pi / spl_teeth
 spl_a_tip    = (spl_tip_w / 2) / (spl_tip_d / 2)
 spl_a_root   = (spl_root_w / 2) / (spl_root_d / 2)
 
-# ---------------- internal gear socket (in the plate underside) ----------------
+# ---------------- internal gear socket (underside) ----------------
 spl_clear    = 0.0
 spl_r_out    = spl_tip_d / 2 + spl_clear
 spl_r_in     = spl_root_d / 2 + spl_clear
@@ -67,20 +50,26 @@ screw_d    = 2.5
 cbore_d    = 5.0
 cbore_dep  = 2.8
 
-# ---------------- eccentric crank pin holes (top face) ----------------
-# M2 self-tapping pilot holes: designed dia 1.9 -> prints ~1.75-1.85 in FDM.
-# Radius from plate center sets the crank throw / stroke; angle sets phase.
-crank_hole_d = 1.9      # M2 pilot; if you only want a loose pin, drill to 2.1
-crank_depth  = 5.0      # blind hole depth from the top face (stops at z = 3.6)
-crank_lead   = 0.40     # chamfered lead-in at the mouth for easy screw start
-crank_lead_d = 2.4      # mouth dia after chamfer
-crank_pts    = [(4.3, 0.0), (0.0, 4.9), (-5.5, 0.0), (0.0, -6.1)]
-crank_segs   = 24
+# ---------------- hub + eccentric cam lobe ----------------
+hub_r      = 4.8      # mounting boss OD 9.6 (2.36 mm wall around the socket)
+hub_top    = 8.6      # hub top face: cap sits flush here
+hub_ch     = 0.4      # top edge chamfer
 
-# ---------------- LEGO 2x2 plate body ----------------
-_plate = rect2d(plate_w, plate_w, r=corner_r, segs=8)
-  | extrude2d(0.0, plate_t)
-  | mat("signal_orange", color=(0.95, 0.45, 0.10), metallic=0.0, roughness=0.45)
+cam_e      = 5.2      # eccentricity (lobe centre offset on +X) -> stroke 10.4
+cam_r      = 2.4      # cam lobe radius
+cam_top    = 11.6     # lobe top face (3.0 mm above the hub top)
+cam_ch     = 0.3      # lobe top edge chamfer
+cam_segs   = 64
+
+# ---------------- body ----------------
+_hub = cyl(hub_r, hub_top - hub_ch, segs=96, z0=0)
+  | add(cone(hub_r - hub_ch, hub_r, hub_ch, segs=96, z0=hub_top - hub_ch))
+
+# Full-height eccentric column fused to the hub (pear-shaped body, no overhang)
+# with a raised lobe on top; the raised part is what the follower slot wraps.
+_lobe = cyl(cam_r, cam_top - cam_ch, segs=cam_segs, z0=0)
+  | add(cone(cam_r - cam_ch, cam_r, cam_ch, segs=cam_segs, z0=cam_top - cam_ch))
+_lobe = _lobe | move(cam_e, 0, 0)
 
 # ---------------- 21-tooth internal gear socket (underside) ----------------
 _teeth = [extrude2d([
@@ -97,37 +86,15 @@ _socket_void = (circle2d(spl_r_out, segs=spl_segs) | extrude2d(-1.0, spl_z1)) | 
 _lead_void = cone(spl_r_out + 0.50, spl_r_out + 0.02, spl_lead_h + 0.02, segs=spl_segs, z0=-0.02)
 
 # ---------------- screw hole + counterbore ----------------
-_thru  = cyl(screw_d / 2, plate_t + 4.0, segs=32, at=(0, 0, plate_t / 2))
-_cbore = cyl(cbore_d / 2, cbore_dep + 1.0, segs=40, at=(0, 0, plate_t - cbore_dep + (cbore_dep + 1.0) / 2))
+_thru  = cyl(screw_d / 2, hub_top + 4.0, segs=32, at=(0, 0, hub_top / 2))
+_cbore = cyl(cbore_d / 2, cbore_dep + 1.0, segs=40, at=(0, 0, hub_top - cbore_dep + (cbore_dep + 1.0) / 2))
 
-# ---------------- crank pin hole cutters ----------------
-_crank_cyl  = cyl(crank_hole_d / 2, crank_depth + 0.4, segs=crank_segs, z0=plate_t - crank_depth)
-_crank_cone = cone(crank_hole_d / 2, crank_lead_d / 2, crank_lead + 0.1, segs=crank_segs, z0=plate_t - crank_lead)
-_crank_holes = [(_crank_cyl | add(_crank_cone)) | move(hx, hy, 0) for (hx, hy) in crank_pts]
-
-# ---------------- LEGO studs: 4 on top + 2 on each of the 4 side walls ----------------
-_stud_proto = cyl(stud_d / 2, stud_h - stud_ch, segs=stud_nt, z0=0)
-  | add(cone(stud_d / 2, stud_d / 2 - stud_ch, stud_ch, segs=stud_nt, z0=stud_h - stud_ch))
-
-# 2x2 grid on the top face
-_top_studs = [_stud_proto | move(x, y, plate_t)
-              for x in [-pitch / 2, pitch / 2]
-              for y in [-pitch / 2, pitch / 2]]
-
-# 2 outward-pointing studs per vertical face (8 mm pitch, centred at mid-height)
-_sx_pos = [_stud_proto | rot(0, 90, 0)  | move( plate_w / 2, s, plate_t / 2) for s in [-pitch / 2, pitch / 2]]
-_sx_neg = [_stud_proto | rot(0, -90, 0) | move(-plate_w / 2, s, plate_t / 2) for s in [-pitch / 2, pitch / 2]]
-_sy_pos = [_stud_proto | rot(-90, 0, 0) | move(s,  plate_w / 2, plate_t / 2) for s in [-pitch / 2, pitch / 2]]
-_sy_neg = [_stud_proto | rot(90, 0, 0)  | move(s, -plate_w / 2, plate_t / 2) for s in [-pitch / 2, pitch / 2]]
-_side_studs = _sx_pos + _sx_neg + _sy_pos + _sy_neg
-
-adapter = _plate
+adapter = _hub
+  | add(_lobe)
   | cut(_socket_void)
   | cut(_lead_void)
   | cut(_thru)
   | cut(_cbore)
-  | cut(_crank_holes)
-  | add(_top_studs)
-  | add(_side_studs)
+  | mat("signal_orange", color=(0.95, 0.45, 0.10), metallic=0.0, roughness=0.45)
 
 adapter

@@ -1,19 +1,19 @@
-# SG90 LEGO V4 rack + beam sleeve (linear slide for the V4 pinion hub)
+# SG90 LEGO V4 rack (companion part for sg90-lego-adapter-v4.sculta)
 #
-# Rack bar (pitch 3.1416 mm, matching the V4 module-1.0 12-tooth pinion),
-# a bridge and a sleeve that rides the sg90-lego-dock.sculta guide beam.
-# The pinion sits on the +Y side of the beam; the rack teeth face -Y and the
-# bridge carries the rack from the sleeve (beam at Y = 0) out to the mesh.
-# The sleeve is an inverted U in assembly (open underneath): it slides over
-# the dock column, which runs inside the open bottom of the channel.
-# At rotor 0 deg the sleeve centre is X = 21; the +/-45 deg sweep moves it
-# X = 16.3..25.7, so it always stays on the dock beam (X = 11..35).
+# Part 2 of 2 for the V4 gear pair: a free-standing gear rack for the V4
+# 12-tooth module-1.0 pinion. No bridge, no sleeve, no dock - hold it against
+# the pinion or carry it in your own LEGO frame/guide.
 #
-# Local frame = PRINT ORIENTATION (rack flat on the bed, sleeve rising on
-# top, hole running along X). To place it in the assembly:
-#   rot(180, 0, 0) then move(0, 0, 9.2)
-# In assembly coordinates: rack bar X = -15.5..22.5, Y = 5.0..11.5,
-# Z = 5.8..9.2; teeth pitch line Y = 6.0 (pinion pitch radius).
+# Rack bar: 27 mm long (X = -13.5..13.5), 8 teeth at pitch pi = 3.1416 mm,
+# module 1.0, tips at assembly Y = 5.0, roots at Y = 7.25, 6.5 mm tall,
+# 3.4 mm thick. The 8 teeth cover the full +/-45 deg servo sweep
+# (rack travel +/- 4.71 mm) with spare teeth at both ends.
+#
+# Local frame = PRINT ORIENTATION (rack flat on the bed, teeth pointing -Y).
+# To place it in the assembly: rot(180, 0, 0) then move(0, 0, 9.2).
+# In assembly coordinates: rack bar X = -13.5..13.5, Y = 5.0..11.5,
+# Z = 5.8..9.2 (meshing with the pinion band Z = 5.6..9.2); pitch line
+# Y = 6.0 (pinion pitch radius).
 #
 # MESH PHASE: the pinion has a tooth centered on +X at rotor 0 deg, so on the
 # +Y axis (90 deg = 3 teeth later) it also has a tooth centered at X = 0.
@@ -21,8 +21,7 @@
 # at X = 0: tooth centres at (k + 0.5) * pi. Turning the pinion +theta (CCW)
 # pushes the rack -X by 6.0 * theta.
 #
-# Print: as modelled, bottom flat on the bed, no supports (sleeve channel is
-# a 5.5 mm bridge). 0.12-0.2 mm layers.
+# Print: as modelled, flat on the bed, no supports, 0.12-0.2 mm layers.
 #
 # Units: millimetres. Z is up.
 
@@ -32,17 +31,17 @@ units("mm")
 m         = 1.0
 p         = pi * m            # 3.1416
 rp        = 6.0               # pinion pitch radius; rack pitch line Y in asm
-tip_y     = -(rp - 1.0)       # print Y of tooth tips  (-5.0 asm -> -5.0 print)
-root_y    = -(rp + 1.25)      # print Y of tooth roots (-7.25)
+tip_y     = -(rp - 1.0)       # print Y of tooth tips  (-5.0 -> 5.0 asm)
+root_y    = -(rp + 1.25)      # print Y of tooth roots (-7.25 -> 7.25 asm)
 w_tip     = 0.843
 w_root    = 2.30
 bar_y0    = -11.5             # print Y of rack bar back (asm Y 11.5)
-bar_x0    = -15.5
-bar_x1    = 22.5
+bar_x0    = -13.5
+bar_x1    = 13.5
 rack_z0   = 0.0
 rack_z1   = 3.4               # print Z (asm Z 9.2..5.8)
-tooth_k0  = -5
-tooth_k1  = 6                 # centres from -4.5p to +6.5p
+tooth_k0  = -4
+tooth_k1  = 3                 # centres at +/-0.5p, 1.5p, 2.5p, 3.5p (8 teeth)
 
 # ---------------- rack bar + teeth ----------------
 _bar = box(bar_x1 - bar_x0, root_y - bar_y0, rack_z1 - rack_z0,
@@ -57,28 +56,7 @@ _teeth = [extrude2d([
           for xc in [(k + 0.5) * p]
           if xc - w_root / 2 > bar_x0 and xc + w_root / 2 < bar_x1]
 
-# ---------------- bridge + beam sleeve ----------------
-br_x0 = 14.5
-br_x1 = 25.0                  # reaches under the whole sleeve (17..25)
-br_y0 = -11.5                  # print Y (asm Y -3.0..11.5)
-br_y1 = 3.0
-br_z0 = 0.0
-br_z1 = 3.4
-_bridge = box(br_x1 - br_x0, br_y1 - br_y0, br_z1 - br_z0,
-              at=((br_x0 + br_x1) / 2, (br_y0 + br_y1) / 2, (br_z0 + br_z1) / 2))
-
-sl_x   = 21.0                 # print X = asm X
-sl_len = 8.0
-sl_w   = 8.4
-sl_z0  = 3.4                  # print Z (sits on bridge/rack back)
-sl_z1  = 7.6                  # print Z -> asm Z 5.8..1.6
-chan_y = 5.5
-ch_z0  = 4.15                 # print Z -> asm Z 5.05 (channel roof)
-ch_z1  = 7.8                  # through the print top -> asm bottom is OPEN
-_sleeve = box(sl_len, sl_w, sl_z1 - sl_z0, at=(sl_x, 0, (sl_z0 + sl_z1) / 2))
-  | cut(box(sl_len + 1.0, chan_y, ch_z1 - ch_z0, at=(sl_x, 0, (ch_z0 + ch_z1) / 2)))
-
-rack = _bar | add(_teeth) | add(_bridge) | add(_sleeve)
+rack = _bar | add(_teeth)
   | mat("cool_gray", color=(0.35, 0.55, 0.75), roughness=0.42)
 
 rack

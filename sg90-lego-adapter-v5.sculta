@@ -1,0 +1,110 @@
+# SG90 9g Micro Servo -> V5 crank disc adaptor (direct spline mount)
+#
+# Part 1 of 2 for the V5 Scotch-yoke pair. It mounts straight on the servo's
+# 21-tooth output spline (same press-fit socket, M2 x 8 pan-head mount screw
+# and counterbore as V1/V2 - NO LEGO plate, NO dock) and carries the crank:
+# a round disc with an integral eccentric pin (dia 4.0) standing on it. The
+# pin runs in the transverse slot of the free-standing V5 Scotch yoke
+# (sg90-lego-scotch-yoke.sculta): servo sweep 0..180 deg slides the yoke
+# 12.2 mm along X (stroke = 2 x 6.1).
+#
+# Stack (local Z): mounting boss Z = 0..2.6 (OD 11.2), a 45 deg flared hub
+# Z = 2.6..5.6 (prints with no overhang), crank disc Z = 5.6..8.6 (OD 17.2),
+# pin centred at (6.1, 0) Z = 8.0..13.0 (dia 4.0, 0.5 chamfered top).
+# The counterbore is sunk through the disc so the M2 x 8 screw and the shared
+# sg90-lego-screw-cap.sculta sit flush with the disc top (cap Z = 7.5..8.6).
+# In the demo (adaptor at Z = -3.0) the disc top is world Z 5.6 and the pin
+# stands world Z 5.6..10.0; the 2.6 mm yoke plate rides at world Z 6.0..8.6,
+# 0.4 mm above the disc, with the pin protruding 1.4 mm through it.
+#
+# Print: socket mouth on the bed, straight up, no supports (the disc sits on
+# a 45 deg flared hub), 0.12 mm layers (or finer for the spline teeth).
+# M2 x 8 mount screw; cap optional.
+#
+# Units: millimetres. Z is up. Hub/disc centred on X=Y=0, underside at Z=0.
+
+units("mm")
+
+# ---------------- SG90 21-tooth spline (shaft) reference dimensions ----------------
+spl_teeth    = 21
+spl_tip_d    = 4.88
+spl_root_d   = 4.40
+spl_tip_w    = 0.28
+spl_root_w   = 0.38
+spl_pitch_a  = 2 * pi / spl_teeth
+spl_a_tip    = (spl_tip_w / 2) / (spl_tip_d / 2)
+spl_a_root   = (spl_root_w / 2) / (spl_root_d / 2)
+
+# ---------------- internal gear socket (underside) ----------------
+spl_clear    = 0.0
+spl_r_out    = spl_tip_d / 2 + spl_clear
+spl_r_in     = spl_root_d / 2 + spl_clear
+spl_a_in     = pi / spl_teeth - spl_a_root
+spl_a_out    = pi / spl_teeth - spl_a_tip
+spl_depth    = 5.2
+spl_lead_h   = 0.7
+spl_segs     = 96
+spl_z1       = spl_depth + 0.5
+spl_r_ext    = spl_r_out + 0.5
+
+# ---------------- screw hole + counterbore ----------------
+screw_d    = 2.5
+cbore_d    = 5.0
+cbore_dep  = 2.8
+
+# ---------------- boss + flared hub + crank disc + eccentric pin ----------------
+boss_r     = 5.6
+boss_top   = 2.6
+boss_ch    = 0.4
+disc_r     = 8.6
+disc_z0    = 5.6      # crank disc Z = disc_z0..disc_top (3.0 thick)
+disc_top   = 8.6
+disc_ch    = 0.4
+crank_r    = 6.1      # pin offset -> stroke 12.2
+pin_r      = 2.0      # dia 4.0
+pin_z0     = 8.0      # rooted 0.6 into the disc
+pin_top    = 13.0     # 4.4 above the disc top
+pin_ch     = 0.5
+
+# ---------------- body ----------------
+_boss = cone(boss_r - boss_ch, boss_r, boss_ch, segs=96, z0=0.0)
+  | add(cyl(boss_r, boss_top - boss_ch, segs=96, z0=boss_ch))
+
+# 45 deg flare from the boss to the disc rim: supports the disc when printing
+# upright (rise 3.0 = run 5.6 -> 8.6).
+_skirt = cone(boss_r, disc_r, disc_z0 - boss_top, segs=96, z0=boss_top)
+
+_disc = cyl(disc_r, disc_top - disc_z0 - disc_ch, segs=96, z0=disc_z0)
+  | add(cone(disc_r - disc_ch, disc_r, disc_ch, segs=96, z0=disc_top - disc_ch))
+
+_pin = cyl(pin_r, pin_top - pin_ch - pin_z0, segs=40, z0=pin_z0)
+  | add(cone(pin_r, pin_r - pin_ch, pin_ch, segs=40, z0=pin_top - pin_ch))
+_pin = _pin | move(crank_r, 0, 0)
+
+# ---------------- 21-tooth internal gear socket (underside) ----------------
+_teeth = [extrude2d([
+            (spl_r_in  * cos(c - spl_a_in),  spl_r_in  * sin(c - spl_a_in)),
+            (spl_r_in  * cos(c + spl_a_in),  spl_r_in  * sin(c + spl_a_in)),
+            (spl_r_ext * cos(c + spl_a_out), spl_r_ext * sin(c + spl_a_out)),
+            (spl_r_ext * cos(c - spl_a_out), spl_r_ext * sin(c - spl_a_out))
+          ], -1.0, spl_z1)
+          for i in range(spl_teeth)
+          for c in [i * spl_pitch_a]]
+_socket_void = (circle2d(spl_r_out, segs=spl_segs) | extrude2d(-1.0, spl_z1)) | cut(_teeth)
+_lead_void = cone(spl_r_out + 0.50, spl_r_out + 0.02, spl_lead_h + 0.02, segs=spl_segs, z0=-0.02)
+
+# ---------------- screw hole + counterbore (through the disc) ----------------
+_thru  = cyl(screw_d / 2, disc_top + 4.0, segs=32, at=(0, 0, disc_top / 2))
+_cbore = cyl(cbore_d / 2, cbore_dep + 1.0, segs=40, at=(0, 0, disc_top - cbore_dep + (cbore_dep + 1.0) / 2))
+
+adapter = _boss
+  | add(_skirt)
+  | add(_disc)
+  | add(_pin)
+  | cut(_socket_void)
+  | cut(_lead_void)
+  | cut(_thru)
+  | cut(_cbore)
+  | mat("signal_orange", color=(0.95, 0.45, 0.10), metallic=0.0, roughness=0.45)
+
+adapter

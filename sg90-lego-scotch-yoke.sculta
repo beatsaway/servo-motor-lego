@@ -1,54 +1,54 @@
-# SG90 LEGO V5 Scotch yoke (slotted slider for the V3 crank hub + dock)
+# SG90 LEGO V5 Scotch yoke (companion part for sg90-lego-adapter-v5.sculta)
 #
-# Converts servo rotation into linear reciprocation: the crank pin on the V3
-# hub (local +X hole, r = 4.3 mm, M2 x 10 screw) runs in the transverse slot;
-# the yoke plate slides along +X while the sleeve rides the dock guide beam.
-# Stroke = 2 x 4.3 = 8.6 mm. Slot is 2.6 mm wide x 10.8 mm long (handles the
-# pin's full +/-4.3 mm sweep along Y with 0.1 mm running clearance).
+# Part 2 of 2 for the V5 Scotch-yoke pair: a free-standing flat stadium (oval)
+# plate with a transverse capsule slot. The crank pin on the V5 adaptor
+# (dia 4.0, offset 6.1 mm, integral to the crank disc) runs in the slot and
+# slides the yoke along X: stroke = 2 x 6.1 = 12.2 mm about the slot centre.
+# Nothing bolts the yoke to the servo - hold it, rest it on a LEGO build, or
+# guide it in your own frame.
 #
-# Local frame = PRINT ORIENTATION (plate flat on the bed, sleeve rising on
-# top). To place it in the assembly: rot(180, 0, 0) then move(0, 0, 10.4).
-# In assembly coordinates the plate is at Z = 7.8..10.4 (sliding on the hub's
-# 2.0 mm stud tops at Z = 7.6, 0.2 mm clearance), slot centred at X = 4.3,
-# sleeve centred at X = 24.0 on the beam (beam X = 11..35). The sleeve is an
-# inverted U in assembly (open underneath) and slides over the dock column.
-# Full 0..180 deg crank sweep shifts the yoke -8.6..0 mm, so the sleeve centre
-# runs X = 15.4..24.0 and always stays on the beam.
+# Slot fits the pin with running clearance:
+#   4.4 mm wide (pin 4.0 -> 0.2 per side), 16.6 mm long (pin sweep +/- 8.1
+#   plus 0.2 at each end), capsule ends R2.2. Wall: 2.6 mm at the ends,
+#   3.2 mm at the sides.
+# In the demo the yoke rides 0.4 mm above the crank disc (world Z = 6.0..8.6,
+# slot centred at X = 6.1 at rotor 0 deg) and travels X = +6.1 to -6.1.
 #
-# Print: as modelled, bottom flat on the bed, no supports (the sleeve channel
-# is a 5.5 mm bridge). 0.12-0.2 mm layers.
+# Local frame = PRINT ORIENTATION (flat on the bed, Z = 0..2.6), slot centre
+# at the origin, long axis along Y (stroke along X). To place it in the
+# assembly: rot(180, 0, 0) then move(6.1, 0, 8.6).
+#
+# Print: flat on the bed as modelled, no supports, 0.12-0.2 mm layers.
 #
 # Units: millimetres. Z is up.
 
 units("mm")
 
-# ---------------- yoke plate + transverse slot ----------------
-slot_x    = 4.3      # rest position of the crank pin (X)
-plate_x0  = -2.7
-plate_x1  = 28.3
-plate_y   = 13.0
-plate_t   = 2.6
-slot_w    = 2.6      # along X (pin dia 2.0 -> 0.3 per side)
-slot_len  = 10.8     # along Y (+/- 4.3 sweep + pin radius + 0.1)
+# ---------------- envelope ----------------
+plate_w   = 10.8     # along X (stroke direction)
+plate_len = 21.8     # along Y (slot direction)
+plate_t   = 2.6      # thickness
+slot_w    = 4.4      # slot width along X (pin dia 4.0 + 0.4)
+slot_len  = 16.6     # overall slot length along Y (capsule ends)
+slot_r    = slot_w / 2
 
-_plate = rect2d(plate_x1 - plate_x0, plate_y, at=((plate_x0 + plate_x1) / 2, 0.0), r=2.4, segs=8)
+# Stadium outer outline: two end circles + centre rectangle
+out_ry    = (plate_len - plate_w) / 2
+
+# Capsule slot: two end semicircles + centre rectangle
+slot_ry   = (slot_len - slot_w) / 2
+
+_outer = circle2d(plate_w / 2, at=(0, -out_ry), segs=64)
+  | union2d(circle2d(plate_w / 2, at=(0, out_ry), segs=64))
+  | union2d(rect2d(plate_w, 2 * out_ry))
+
+_slot2d = circle2d(slot_r, at=(0, -slot_ry), segs=48)
+  | union2d(circle2d(slot_r, at=(0, slot_ry), segs=48))
+  | union2d(rect2d(slot_w, 2 * slot_ry))
+
+yoke = _outer
   | extrude2d(0.0, plate_t)
-  | cut(box(slot_w, slot_len, plate_t + 2.0, at=(slot_x, 0, plate_t / 2)))
-
-# ---------------- sleeve on the dock guide beam ----------------
-sl_x      = 24.0     # beam sleeve centre at rest (X)
-sl_len    = 8.0
-sl_w      = 8.4
-sl_z0     = 2.6
-sl_z1     = 8.8      # print Z; flips to assembly Z 1.6..7.8 (meets plate at 7.8)
-chan_y    = 5.5
-chan_z0   = 5.35     # print Z; flips to assembly Z 5.05..1.6 (open underneath)
-chan_z1   = 9.0      # through the print top -> asm bottom is OPEN
-
-_sleeve = box(sl_len, sl_w, sl_z1 - sl_z0, at=(sl_x, 0, (sl_z0 + sl_z1) / 2))
-  | cut(box(sl_len + 1.0, chan_y, chan_z1 - chan_z0, at=(sl_x, 0, (chan_z0 + chan_z1) / 2)))
-
-yoke = _plate | add(_sleeve)
+  | cut(_slot2d | extrude2d(-1.0, plate_t + 1.0))
   | mat("cool_gray", color=(0.35, 0.55, 0.75), roughness=0.42)
 
 yoke

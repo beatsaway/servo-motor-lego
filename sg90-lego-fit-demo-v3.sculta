@@ -1,8 +1,10 @@
 # Animated assembly mock-up (NOT for printing):
-# SG90 9g servo + V3 eccentric crank hub + M2x10 crank pin + crank rod +
-# slider carriage on the printed dock guide beam.
-# Servo rotation (sweeping the +X crank hole 0..180 deg) pushes the slider
-# along +X: rotary -> linear reciprocation, stroke = 2 x 4.3 = 8.6 mm.
+# SG90 9g servo + V3 eccentric cam adaptor (direct spline mount) + M2 x 8
+# mount screw + gear cap + the free-standing V3 cam follower.
+# Two printed mechanism parts only: adapter + follower. No dock, no pins.
+# Servo sweep 0..180 deg swings the eccentric cam lobe (offset 5.2 mm) inside
+# the follower's transverse slot, pushing the follower along X:
+# stroke = 2 x 5.2 = 10.4 mm (X = +5.2 .. -5.2).
 # Output is consumed by index.html. Units: mm. Z is up.
 
 units("mm")
@@ -58,14 +60,9 @@ spline = (_spl_root | add(_spl_teeth) | cut(_spl_hole))
   | mat("spline_white", color=(0.88, 0.89, 0.92), roughness=0.42)
 
 # =====================================================================
-# 3. Dock (stationary guide frame on the +X mounting ear)
-# =====================================================================
-dock = load("out/sg90-lego-dock.stl")
-  | move(0, 0, -7.5)
-  | mat("dock_gray", color=(0.30, 0.42, 0.56), roughness=0.45)
-
-# =====================================================================
-# 4. V3 crank hub + gear cap + M2 x 8 mount screw
+# 3. V3 eccentric cam adaptor + gear cap + M2 x 8 mount screw
+#    Adaptor local Z 0..11.6 (hub top 8.6, cam lobe top 11.6) -> world Z
+#    -3.0..8.6. The cam lobe sits on +X at rotor 0 deg.
 # =====================================================================
 adapter_pos = -3.0
 adapter = load("out/sg90-lego-adapter-v3.stl")
@@ -85,25 +82,13 @@ screw = _screw_shaft | add(_screw_head) | cut(_cross_a) | cut(_cross_b)
   | mat("stainless", color=(0.76, 0.79, 0.83), metallic=0.9, roughness=0.28)
 
 # =====================================================================
-# 5. Crank pin: M2 x 10 pan-head screw in the +X hub hole (r = 4.3)
-#    Hub local top = 8.6 (world 5.6); rod sits at world Z 7.6..10.6.
+# 4. V3 cam follower (stadium plate with transverse capsule slot)
+#    Print orientation -> assembly: rot(180, 0, 0) then move(5.2, 0, 11.5).
+#    Plate world Z = 8.9..11.5 (0.3 above the cam lobe top at 8.6) and slot
+#    centred at X = 5.2 (over the lobe) at rotor 0 deg.
 # =====================================================================
-crank_r = 4.3
-_pin_shaft = cyl(1.0, 9.6, segs=20, at=(crank_r, 0, 5.8))
-_pin_head  = cyl(2.2, 1.6, segs=32, at=(crank_r, 0, 11.4))
-_pin_a = box(0.7, 4.6, 0.8, at=(crank_r, 0, 12.0))
-_pin_b = box(4.6, 0.7, 0.8, at=(crank_r, 0, 12.0))
-pin = _pin_shaft | add(_pin_head) | cut(_pin_a) | cut(_pin_b)
-  | mat("stainless", color=(0.76, 0.79, 0.83), metallic=0.9, roughness=0.28)
-
-# =====================================================================
-# 6. Crank rod (24 mm centers) + slider carriage on the dock beam
-#    At rotor 0 deg the crank pin is at (+4.3, 0), slider pin at (28.3, 0).
-# =====================================================================
-rod = load("out/sg90-lego-crank-rod.stl")
-  | move(crank_r + 12.0, 0, 7.6)
-  | mat("cool_gray", color=(0.35, 0.55, 0.75), roughness=0.42)
-
-slider = load("out/sg90-lego-crank-slider.stl")
-  | move(crank_r + 24.0, 0, 0)
+cam_e = 5.2
+follower = load("out/sg90-lego-cam-follower.stl")
+  | rot(180, 0, 0)
+  | move(cam_e, 0, 11.5)
   | mat("cool_gray", color=(0.35, 0.55, 0.75), roughness=0.42)
