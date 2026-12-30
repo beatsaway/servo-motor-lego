@@ -1,9 +1,10 @@
 # Animated assembly mock-up (NOT for printing):
-# SG90 9g servo + V4 pinion gear adaptor (direct spline mount) + M2 x 8 mount
-# screw + gear cap + the free-standing V4 rack. Two printed mechanism parts
-# only: adapter + rack. No dock, no bridge, no sleeve.
+# SG90 9g servo + V4 pinion gear adaptor (direct spline mount) + the
+# free-standing V4 rack. No screw, no cap.
+# Two printed mechanism parts only: adapter + rack. No dock, no bridge, no sleeve.
 # Servo sweep +/-45 deg moves the rack along X: rotary -> linear positioning /
-# reciprocation (+/- 4.71 mm). Output is consumed by index.html. Units: mm. Z is up.
+# reciprocation (+/- 4.71 mm). The rack's back shelf carries 3 LEGO studs so a
+# 1x2 or 1x3 brick can ride on it. Output is consumed by index.html. Units: mm. Z is up.
 
 units("mm")
 
@@ -58,36 +59,25 @@ spline = (_spl_root | add(_spl_teeth) | cut(_spl_hole))
   | mat("spline_white", color=(0.88, 0.89, 0.92), roughness=0.42)
 
 # =====================================================================
-# 3. V4 pinion gear adaptor + gear cap + M2 x 8 mount screw
-#    Adaptor local Z 0..8.6 = round mounting boss (OD 9.5),
-#    8.6..12.2 = 12-tooth pinion; world Z = local - 3.0.
-#    Pinion meshes with the rack at world Z 5.8..9.2.
-#    Cap sits recessed in the gear counterbore, flush with the pinion top.
+# 3. V4 pinion gear adaptor (short 9.6 mm body, no screw or cap)
+#    Adaptor local Z 0..9.6 = round mounting boss (OD 9.5),
+#    6.0..9.6 = 12-tooth pinion; world Z = local - 3.0.
+#    Pinion band world Z 3.0..6.6 meshes with the rack at world Z 3.2..6.6.
 # =====================================================================
 adapter_pos = -3.0
 adapter = load("out/sg90-lego-adapter-v4.stl")
   | move(0, 0, adapter_pos)
   | mat("signal_orange", color=(0.95, 0.45, 0.10), roughness=0.45)
 
-cap = load("out/sg90-lego-screw-cap.stl")
-  | move(0, 0, adapter_pos + 12.2 - 1.1)
-  | mat("signal_orange", color=(0.95, 0.45, 0.10), roughness=0.45)
-
-cbore_floor_z = 8.6 + adapter_pos - 2.8
-_screw_shaft = cyl(1.05, 8.0, segs=20, z0=cbore_floor_z - 8.0)
-_screw_head  = cyl(2.2, 1.6, segs=32, z0=cbore_floor_z)
-_cross_a = box(0.7, 4.8, 0.8, at=(0, 0, cbore_floor_z + 1.4))
-_cross_b = box(4.8, 0.7, 0.8, at=(0, 0, cbore_floor_z + 1.4))
-screw = _screw_shaft | add(_screw_head) | cut(_cross_a) | cut(_cross_b)
-  | mat("stainless", color=(0.76, 0.79, 0.83), metallic=0.9, roughness=0.28)
-
 # =====================================================================
-# 4. V4 rack (free-standing, 8 teeth, X = -13.5..13.5)
-#    Print orientation -> assembly: rot(180, 0, 0) then move Z +9.2.
+# 4. V4 rack (free-standing, 8 teeth, X = -13.5..13.5, 3-stud LEGO back shelf)
+#    Print orientation -> assembly: rot(0, 0, 180) keeps the printed studs
+#    pointing up, then move Z +3.2.
 #    Teeth face -Y and mesh with the pinion on the +Y side (pitch line Y=6).
 #    Gap centred at X=0 matches the pinion tooth at +Y (rotor 0 deg).
+#    Bar world Z 3.2..6.6, back shelf Y 11.5..17.0, studs Z 6.6..8.6.
 # =====================================================================
 rack = load("out/sg90-lego-rack-v4.stl")
-  | rot(180, 0, 0)
-  | move(0, 0, 9.2)
+  | rot(0, 0, 180)
+  | move(0, 0, 3.2)
   | mat("cool_gray", color=(0.35, 0.55, 0.75), roughness=0.42)

@@ -1,27 +1,33 @@
-# SG90 9g Micro Servo -> V5 crank disc adaptor (direct spline mount)
+# SG90 9g Micro Servo -> V5 Geneva drive adaptor (direct spline mount)
 #
-# Part 1 of 2 for the V5 Scotch-yoke pair. It mounts straight on the servo's
-# 21-tooth output spline (same press-fit socket, M2 x 8 pan-head mount screw
-# and counterbore as V1/V2 - NO LEGO plate, NO dock) and carries the crank:
-# a round disc with an integral eccentric pin (dia 4.0) standing on it. The
-# pin runs in the transverse slot of the free-standing V5 Scotch yoke
-# (sg90-lego-scotch-yoke.sculta): servo sweep 0..180 deg slides the yoke
-# 12.2 mm along X (stroke = 2 x 6.1).
+# Part 1 of 2 for the V5 Geneva pair. It mounts straight on the servo's
+# 21-tooth output spline with the same press-fit internal gear socket as
+# V1/V2 - NO LEGO plate, NO dock, NO screw or cap (the socket grips the
+# spline on its own and the top face is closed and solid) - and carries the
+# Geneva drive pin: a short round drive disc with an integral eccentric pin
+# (dia 2.4) at radius 6.0 mm, standing 3.0 mm above the disc.
 #
-# Stack (local Z): mounting boss Z = 0..2.6 (OD 11.2), a 45 deg flared hub
-# Z = 2.6..5.6 (prints with no overhang), crank disc Z = 5.6..8.6 (OD 17.2),
-# pin centred at (6.1, 0) Z = 8.0..13.0 (dia 4.0, 0.5 chamfered top).
-# The counterbore is sunk through the disc so the M2 x 8 screw and the shared
-# sg90-lego-screw-cap.sculta sit flush with the disc top (cap Z = 7.5..8.6).
-# In the demo (adaptor at Z = -3.0) the disc top is world Z 5.6 and the pin
-# stands world Z 5.6..10.0; the 2.6 mm yoke plate rides at world Z 6.0..8.6,
-# 0.4 mm above the disc, with the pin protruding 1.4 mm through it.
+# Mechanism: Geneva (Maltese cross) drive - servo rotation becomes INTERMITTENT
+# ROTARY indexing, not linear sliding. The pin drives the free-standing
+# 4-slot V5 Geneva wheel (sg90-lego-geneva-wheel.sculta), whose centre sits
+# at (6.0, 6.0) mm in the assembly (distance c = 6.0 * sqrt(2) = 8.485 mm
+# from the shaft, on the +45 deg line). With the pin on +X at rotor 0 deg:
+#   rotor 0..90 deg   pin is in a slot  -> wheel indexes 90 deg clockwise
+#   rotor 90..180 deg pin is clear      -> dwell: wheel stays still
+# On the way back the wheel dwells, then indexes 90 deg back.
 #
-# Print: socket mouth on the bed, straight up, no supports (the disc sits on
-# a 45 deg flared hub), 0.12 mm layers (or finer for the spline teeth).
-# M2 x 8 mount screw; cap optional.
+# Stack (local Z): drive disc Z = 0..6.0 (OD 15.2; 5.2 mm spline socket +
+# 0.8 mm ceiling), pin Z = 5.4..9.0 rooted 0.6 mm into the disc (0.4 mm top
+# chamfer). The whole orange adaptor is 9.0 mm tall instead of the old
+# 13.0 mm crank-and-pin tower.
+# In the demo (adaptor at Z = -3.0) the disc top is world Z 3.0, the wheel
+# rides at world Z 3.4..6.0 (0.4 mm above the disc) and the pin top is flush
+# with the wheel top at world Z 6.0.
 #
-# Units: millimetres. Z is up. Hub/disc centred on X=Y=0, underside at Z=0.
+# Print: socket mouth on the bed, straight up, no supports, 0.12 mm layers
+# (or finer for the spline teeth).
+#
+# Units: millimetres. Z is up. Disc centred on X=Y=0, underside at Z=0.
 
 units("mm")
 
@@ -47,35 +53,20 @@ spl_segs     = 96
 spl_z1       = spl_depth + 0.5
 spl_r_ext    = spl_r_out + 0.5
 
-# ---------------- screw hole + counterbore ----------------
-screw_d    = 2.5
-cbore_d    = 5.0
-cbore_dep  = 2.8
-
-# ---------------- boss + flared hub + crank disc + eccentric pin ----------------
-boss_r     = 5.6
-boss_top   = 2.6
-boss_ch    = 0.4
-disc_r     = 8.6
-disc_z0    = 5.6      # crank disc Z = disc_z0..disc_top (3.0 thick)
-disc_top   = 8.6
-disc_ch    = 0.4
-crank_r    = 6.1      # pin offset -> stroke 12.2
-pin_r      = 2.0      # dia 4.0
-pin_z0     = 8.0      # rooted 0.6 into the disc
-pin_top    = 13.0     # 4.4 above the disc top
-pin_ch     = 0.5
+# ---------------- drive disc + Geneva pin ----------------
+drive_r    = 7.6      # drive disc OD 15.2 (reaches 0.4 mm past the pin)
+hub_top    = 6.0      # short hub: 5.2 mm socket + 0.8 mm ceiling
+hub_ch     = 0.4      # top and bottom edge chamfers
+crank_r    = 6.0      # pin offset -> Geneva centre distance 6*sqrt(2) = 8.485
+pin_r      = 1.2      # pin dia 2.4
+pin_z0     = 5.4      # rooted 0.6 mm into the disc
+pin_top    = 9.0      # 3.0 mm above the disc top
+pin_ch     = 0.4
 
 # ---------------- body ----------------
-_boss = cone(boss_r - boss_ch, boss_r, boss_ch, segs=96, z0=0.0)
-  | add(cyl(boss_r, boss_top - boss_ch, segs=96, z0=boss_ch))
-
-# 45 deg flare from the boss to the disc rim: supports the disc when printing
-# upright (rise 3.0 = run 5.6 -> 8.6).
-_skirt = cone(boss_r, disc_r, disc_z0 - boss_top, segs=96, z0=boss_top)
-
-_disc = cyl(disc_r, disc_top - disc_z0 - disc_ch, segs=96, z0=disc_z0)
-  | add(cone(disc_r - disc_ch, disc_r, disc_ch, segs=96, z0=disc_top - disc_ch))
+_disc = cone(drive_r - hub_ch, drive_r, hub_ch, segs=96, z0=0.0)
+  | add(cyl(drive_r, hub_top - 2 * hub_ch, segs=96, z0=hub_ch))
+  | add(cone(drive_r, drive_r - hub_ch, hub_ch, segs=96, z0=hub_top - hub_ch))
 
 _pin = cyl(pin_r, pin_top - pin_ch - pin_z0, segs=40, z0=pin_z0)
   | add(cone(pin_r, pin_r - pin_ch, pin_ch, segs=40, z0=pin_top - pin_ch))
@@ -93,18 +84,10 @@ _teeth = [extrude2d([
 _socket_void = (circle2d(spl_r_out, segs=spl_segs) | extrude2d(-1.0, spl_z1)) | cut(_teeth)
 _lead_void = cone(spl_r_out + 0.50, spl_r_out + 0.02, spl_lead_h + 0.02, segs=spl_segs, z0=-0.02)
 
-# ---------------- screw hole + counterbore (through the disc) ----------------
-_thru  = cyl(screw_d / 2, disc_top + 4.0, segs=32, at=(0, 0, disc_top / 2))
-_cbore = cyl(cbore_d / 2, cbore_dep + 1.0, segs=40, at=(0, 0, disc_top - cbore_dep + (cbore_dep + 1.0) / 2))
-
-adapter = _boss
-  | add(_skirt)
-  | add(_disc)
+adapter = _disc
   | add(_pin)
   | cut(_socket_void)
   | cut(_lead_void)
-  | cut(_thru)
-  | cut(_cbore)
   | mat("signal_orange", color=(0.95, 0.45, 0.10), metallic=0.0, roughness=0.45)
 
 adapter

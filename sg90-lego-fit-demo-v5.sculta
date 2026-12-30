@@ -1,9 +1,11 @@
 # Animated assembly mock-up (NOT for printing):
-# SG90 9g servo + V5 crank disc adaptor (direct spline mount, integral crank
-# pin at r = 6.1) + M2 x 8 mount screw + gear cap + the free-standing V5
-# Scotch yoke. Two printed mechanism parts only: adapter + yoke. No dock, no
-# separate pin. Servo sweep 0..180 deg: the crank pin runs in the transverse
-# yoke slot and the yoke slides along X, stroke = 2 x 6.1 = 12.2 mm.
+# SG90 9g servo + V5 Geneva drive adaptor (direct spline mount, short disc
+# with an integral drive pin at r = 6.0) + the free-standing V5 4-slot Geneva
+# wheel with LEGO studs. No screw, no cap.
+# Two printed mechanism parts only: adapter + geneva wheel. No dock, no
+# separate pin. Servo sweep 0..180 deg: the pin engages a slot for the first
+# 90 deg (wheel indexes 90 deg clockwise), then clears the wheel for the
+# second 90 deg (wheel dwells). The wheel centre is at (6.0, 6.0) mm.
 # Output is consumed by index.html. Units: mm. Z is up.
 
 units("mm")
@@ -59,36 +61,27 @@ spline = (_spl_root | add(_spl_teeth) | cut(_spl_hole))
   | mat("spline_white", color=(0.88, 0.89, 0.92), roughness=0.42)
 
 # =====================================================================
-# 3. V5 crank disc adaptor + gear cap + M2 x 8 mount screw
-#    Adaptor local Z 0..5.6 = mounting boss, 5.6..8.6 = crank disc,
-#    8.0..13.0 = integral pin at (6.1, 0); world Z = local - 3.0
-#    (disc top world 5.6, pin world 5.6..10.0).
+# 3. V5 Geneva drive adaptor (short 9.0 mm body, no screw or cap)
+#    Adaptor local Z 0..6.0 = drive disc (OD 15.2), 5.4..9.0 = integral
+#    drive pin at (6.0, 0); world Z = local - 3.0 (disc top world 3.0,
+#    pin world 2.4..6.0, flush with the wheel top).
 # =====================================================================
 adapter_pos = -3.0
 adapter = load("out/sg90-lego-adapter-v5.stl")
   | move(0, 0, adapter_pos)
   | mat("signal_orange", color=(0.95, 0.45, 0.10), roughness=0.45)
 
-cap = load("out/sg90-lego-screw-cap.stl")
-  | move(0, 0, adapter_pos + 8.6 - 1.1)
-  | mat("signal_orange", color=(0.95, 0.45, 0.10), roughness=0.45)
-
-cbore_floor_z = 8.6 + adapter_pos - 2.8
-_screw_shaft = cyl(1.05, 8.0, segs=20, z0=cbore_floor_z - 8.0)
-_screw_head  = cyl(2.2, 1.6, segs=32, z0=cbore_floor_z)
-_cross_a = box(0.7, 4.8, 0.8, at=(0, 0, cbore_floor_z + 1.4))
-_cross_b = box(4.8, 0.7, 0.8, at=(0, 0, cbore_floor_z + 1.4))
-screw = _screw_shaft | add(_screw_head) | cut(_cross_a) | cut(_cross_b)
-  | mat("stainless", color=(0.76, 0.79, 0.83), metallic=0.9, roughness=0.28)
-
 # =====================================================================
-# 4. V5 Scotch yoke (free-standing stadium plate with transverse slot)
-#    Print orientation -> assembly: rot(180, 0, 0) then move(6.1, 0, 8.6).
-#    Plate world Z = 6.0..8.6 (0.4 above the crank disc top at 5.6), slot
-#    centred on the pin at X = 6.1 at rotor 0 deg; pin protrudes to 10.0.
+# 4. V5 Geneva wheel (free-standing 4-slot Maltese cross, 2x2 LEGO studs)
+#    Print orientation -> assembly: move(6.0, 6.0, 3.4) - no rotation, the
+#    printed studs already point up. Wheel centre at (6.0, 6.0), plate world
+#    Z 3.4..6.0 (0.4 above the drive disc top at 3.0), studs Z 6.0..8.0.
+#    At rotor 0 deg the pin sits in the -Y slot of the wheel at radius 6.0
+#    from the wheel centre; rotor 0..90 deg indexes the wheel 90 deg
+#    clockwise, rotor 90..180 deg is the dwell.
 # =====================================================================
-crank_r = 6.1
-yoke = load("out/sg90-lego-scotch-yoke.stl")
-  | rot(180, 0, 0)
-  | move(crank_r, 0, 8.6)
+geneva_cx = 6.0
+geneva_cy = 6.0
+geneva = load("out/sg90-lego-geneva-wheel.stl")
+  | move(geneva_cx, geneva_cy, 3.4)
   | mat("cool_gray", color=(0.35, 0.55, 0.75), roughness=0.42)

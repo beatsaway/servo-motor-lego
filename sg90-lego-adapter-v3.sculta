@@ -1,8 +1,9 @@
 # SG90 9g Micro Servo -> V3 eccentric cam adaptor (direct spline mount)
 #
 # Part 1 of 2 for the V3 cam pair. It mounts straight on the servo's 21-tooth
-# output spline (same press-fit socket, M2 x 8 pan-head mount screw and
-# counterbore as V1/V2 - NO LEGO plate, NO dock). A raised eccentric cam lobe
+# output spline with the same press-fit internal gear socket as V1/V2 - NO
+# LEGO plate, NO dock, NO screw or cap (the socket grips the spline on its
+# own and the top face is closed and solid). A raised eccentric cam lobe
 # stands on the hub top and runs inside the slot of the V3 cam follower
 # (sg90-lego-cam-follower.sculta), turning servo rotation into 10.4 mm of
 # linear reciprocation.
@@ -10,14 +11,17 @@
 # Cam geometry:
 #   eccentricity e = 5.2 mm  -> stroke = 2 x e = 10.4 mm
 #   lobe radius  R = 2.4 mm  (lobe dia 4.8)
-# The lobe sits on +X at rotor 0 deg. It stays 2.8 mm clear of the plate
-# centre, so the M2 screw head and the shared sg90-lego-screw-cap.sculta
-# remain fully accessible in the hub-top counterbore (cap sits flush at the
-# hub top, Z = 8.6). The lobe runs Z = 8.6..11.6; the follower plate rides
-# 0.3 mm above it (see sg90-lego-fit-demo-v3.sculta).
+# The lobe sits on +X at rotor 0 deg. The mounting hub is only 6.0 mm tall
+# (5.2 mm spline socket + 0.8 mm ceiling), so the whole orange adaptor is
+# 9.0 mm tall instead of the old 11.6 mm. The full-height eccentric column is
+# fused to the hub (pear-shaped body, prints with no overhang) and rises
+# 3.0 mm above the hub top as the cam lobe the follower slot wraps.
+# In the demo (adaptor at Z = -3.0) the hub top is world Z 3.0 and the lobe
+# top is world Z 6.0; the 2.6 mm follower plate rides at world Z 3.3..5.9,
+# 0.3 mm above the hub and wrapped by the lobe (see sg90-lego-fit-demo-v3.sculta).
 #
 # Print: socket mouth on the bed, straight up, no supports, 0.12 mm layers
-# (or finer for the spline teeth). M2 x 8 mount screw; cap optional.
+# (or finer for the spline teeth).
 #
 # Units: millimetres. Z is up. Hub centred on X=Y=0, underside at Z=0.
 
@@ -45,30 +49,25 @@ spl_segs     = 96
 spl_z1       = spl_depth + 0.5
 spl_r_ext    = spl_r_out + 0.5
 
-# ---------------- screw hole + counterbore ----------------
-screw_d    = 2.5
-cbore_d    = 5.0
-cbore_dep  = 2.8
-
 # ---------------- hub + eccentric cam lobe ----------------
 hub_r      = 4.8      # mounting boss OD 9.6 (2.36 mm wall around the socket)
-hub_top    = 8.6      # hub top face: cap sits flush here
+hub_top    = 6.0      # short hub: 5.2 mm socket + 0.8 mm ceiling
 hub_ch     = 0.4      # top edge chamfer
 
 cam_e      = 5.2      # eccentricity (lobe centre offset on +X) -> stroke 10.4
 cam_r      = 2.4      # cam lobe radius
-cam_top    = 11.6     # lobe top face (3.0 mm above the hub top)
+cam_top    = 9.0      # lobe top face (3.0 mm above the hub top)
 cam_ch     = 0.3      # lobe top edge chamfer
 cam_segs   = 64
 
 # ---------------- body ----------------
 _hub = cyl(hub_r, hub_top - hub_ch, segs=96, z0=0)
-  | add(cone(hub_r - hub_ch, hub_r, hub_ch, segs=96, z0=hub_top - hub_ch))
+  | add(cone(hub_r, hub_r - hub_ch, hub_ch, segs=96, z0=hub_top - hub_ch))
 
 # Full-height eccentric column fused to the hub (pear-shaped body, no overhang)
-# with a raised lobe on top; the raised part is what the follower slot wraps.
+# rising 3.0 mm above the hub top as the lobe the follower slot wraps.
 _lobe = cyl(cam_r, cam_top - cam_ch, segs=cam_segs, z0=0)
-  | add(cone(cam_r - cam_ch, cam_r, cam_ch, segs=cam_segs, z0=cam_top - cam_ch))
+  | add(cone(cam_r, cam_r - cam_ch, cam_ch, segs=cam_segs, z0=cam_top - cam_ch))
 _lobe = _lobe | move(cam_e, 0, 0)
 
 # ---------------- 21-tooth internal gear socket (underside) ----------------
@@ -85,16 +84,10 @@ _socket_void = (circle2d(spl_r_out, segs=spl_segs) | extrude2d(-1.0, spl_z1)) | 
 # Funnel at the socket mouth: guides the spline in and removes tooth tips near the bed
 _lead_void = cone(spl_r_out + 0.50, spl_r_out + 0.02, spl_lead_h + 0.02, segs=spl_segs, z0=-0.02)
 
-# ---------------- screw hole + counterbore ----------------
-_thru  = cyl(screw_d / 2, hub_top + 4.0, segs=32, at=(0, 0, hub_top / 2))
-_cbore = cyl(cbore_d / 2, cbore_dep + 1.0, segs=40, at=(0, 0, hub_top - cbore_dep + (cbore_dep + 1.0) / 2))
-
 adapter = _hub
   | add(_lobe)
   | cut(_socket_void)
   | cut(_lead_void)
-  | cut(_thru)
-  | cut(_cbore)
   | mat("signal_orange", color=(0.95, 0.45, 0.10), metallic=0.0, roughness=0.45)
 
 adapter

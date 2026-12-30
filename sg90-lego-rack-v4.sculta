@@ -5,15 +5,26 @@
 # the pinion or carry it in your own LEGO frame/guide.
 #
 # Rack bar: 27 mm long (X = -13.5..13.5), 8 teeth at pitch pi = 3.1416 mm,
-# module 1.0, tips at assembly Y = 5.0, roots at Y = 7.25, 6.5 mm tall,
-# 3.4 mm thick. The 8 teeth cover the full +/-45 deg servo sweep
-# (rack travel +/- 4.71 mm) with spare teeth at both ends.
+# module 1.0, tips 5.0 mm from the pitch line, roots 7.25 mm, 3.4 mm thick.
+# The 8 teeth cover the full +/-45 deg servo sweep (rack travel +/- 4.71 mm)
+# with spare teeth at both ends.
 #
-# Local frame = PRINT ORIENTATION (rack flat on the bed, teeth pointing -Y).
-# To place it in the assembly: rot(180, 0, 0) then move(0, 0, 9.2).
-# In assembly coordinates: rack bar X = -13.5..13.5, Y = 5.0..11.5,
-# Z = 5.8..9.2 (meshing with the pinion band Z = 5.6..9.2); pitch line
-# Y = 6.0 (pinion pitch radius).
+# LEGO back shelf: the bar is extended 5.5 mm behind the original back face
+# and carries THREE standard LEGO studs (8 mm pitch, 5.02 mm OD, 2.0 mm tall)
+# on top of that shelf, in a row along X at X = -8, 0, +8. The studs point
+# UP in the assembly (world +Z), so a 1x2 or 1x3 brick / plate pressed onto
+# the back of the rack rides with it - learners can bolt their own pointer,
+# flag or linkage onto the moving rack. Nothing on the shelf reaches the
+# pinion (studs start at assembly Y = 11.7, pinion tips end at Y = 7.0).
+#
+# Local frame = PRINT ORIENTATION (rack flat on the bed, teeth pointing +Y,
+# stud shelf at -Y, studs up +Z). To place it in the assembly:
+# rot(0, 0, 180) then move(0, 0, 3.2) - the in-plane half-turn keeps the
+# printed studs pointing up and turns the teeth to face -Y.
+# In assembly coordinates: rack bar X = -13.5..13.5, teeth tips Y = 5.0,
+# roots Y = 7.25, shelf Y = 11.5..17.0, bar Z = 3.2..6.6, studs Z = 6.6..8.6.
+# The pinion band is world Z = 3.0..6.6 (top faces flush) and the pitch line
+# is Y = 6.0 (pinion pitch radius on the +Y side).
 #
 # MESH PHASE: the pinion has a tooth centered on +X at rotor 0 deg, so on the
 # +Y axis (90 deg = 3 teeth later) it also has a tooth centered at X = 0.
@@ -30,22 +41,31 @@ units("mm")
 # ---------------- rack gear data ----------------
 m         = 1.0
 p         = pi * m            # 3.1416
-rp        = 6.0               # pinion pitch radius; rack pitch line Y in asm
-tip_y     = -(rp - 1.0)       # print Y of tooth tips  (-5.0 -> 5.0 asm)
-root_y    = -(rp + 1.25)      # print Y of tooth roots (-7.25 -> 7.25 asm)
+rp        = 6.0               # pinion pitch radius
+tip_y     = -(rp - 1.0)       # print Y of tooth tips  (-5.0 -> asm +5.0)
+root_y    = -(rp + 1.25)      # print Y of tooth roots (-7.25 -> asm +7.25)
 w_tip     = 0.843
 w_root    = 2.30
-bar_y0    = -11.5             # print Y of rack bar back (asm Y 11.5)
+bar_y0    = -17.0             # print Y of back shelf (asm +17.0)
+bar_y1    = root_y            # print Y of rack bar front (-7.25 -> asm +7.25)
 bar_x0    = -13.5
 bar_x1    = 13.5
 rack_z0   = 0.0
-rack_z1   = 3.4               # print Z (asm Z 9.2..5.8)
+rack_z1   = 3.4               # print Z of bar top (asm bottom at 3.2, top at 6.6)
 tooth_k0  = -4
 tooth_k1  = 3                 # centres at +/-0.5p, 1.5p, 2.5p, 3.5p (8 teeth)
 
-# ---------------- rack bar + teeth ----------------
-_bar = box(bar_x1 - bar_x0, root_y - bar_y0, rack_z1 - rack_z0,
-           at=((bar_x0 + bar_x1) / 2, (root_y + bar_y0) / 2, (rack_z0 + rack_z1) / 2))
+# ---------------- LEGO studs on the back shelf ----------------
+stud_d      = 5.02            # LEGO stud OD (same strong clutch as V1/V2)
+stud_h      = 2.00            # exposed stud height
+stud_ch     = 0.25            # small top chamfer
+stud_nt     = 40
+stud_pitch  = 8.0
+stud_y      = (bar_y0 + -11.5) / 2   # -14.25: centre of shelf -17.0..-11.5
+
+# ---------------- rack bar + teeth + back studs ----------------
+_bar = box(bar_x1 - bar_x0, bar_y1 - bar_y0, rack_z1 - rack_z0,
+           at=((bar_x0 + bar_x1) / 2, (bar_y0 + bar_y1) / 2, (rack_z0 + rack_z1) / 2))
 _teeth = [extrude2d([
             (xc - w_root / 2, root_y),
             (xc + w_root / 2, root_y),
@@ -56,7 +76,12 @@ _teeth = [extrude2d([
           for xc in [(k + 0.5) * p]
           if xc - w_root / 2 > bar_x0 and xc + w_root / 2 < bar_x1]
 
-rack = _bar | add(_teeth)
+_stud_proto = cyl(stud_d / 2, stud_h - stud_ch, segs=stud_nt, z0=0)
+  | add(cone(stud_d / 2, stud_d / 2 - stud_ch, stud_ch, segs=stud_nt, z0=stud_h - stud_ch))
+_studs = [_stud_proto | move(x, stud_y, rack_z1)
+          for x in [-stud_pitch, 0, stud_pitch]]
+
+rack = _bar | add(_teeth) | add(_studs)
   | mat("cool_gray", color=(0.35, 0.55, 0.75), roughness=0.42)
 
 rack

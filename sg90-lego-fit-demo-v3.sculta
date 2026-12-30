@@ -1,6 +1,6 @@
 # Animated assembly mock-up (NOT for printing):
-# SG90 9g servo + V3 eccentric cam adaptor (direct spline mount) + M2 x 8
-# mount screw + gear cap + the free-standing V3 cam follower.
+# SG90 9g servo + V3 eccentric cam adaptor (direct spline mount) + the
+# free-standing V3 cam follower. No screw, no cap.
 # Two printed mechanism parts only: adapter + follower. No dock, no pins.
 # Servo sweep 0..180 deg swings the eccentric cam lobe (offset 5.2 mm) inside
 # the follower's transverse slot, pushing the follower along X:
@@ -60,35 +60,26 @@ spline = (_spl_root | add(_spl_teeth) | cut(_spl_hole))
   | mat("spline_white", color=(0.88, 0.89, 0.92), roughness=0.42)
 
 # =====================================================================
-# 3. V3 eccentric cam adaptor + gear cap + M2 x 8 mount screw
-#    Adaptor local Z 0..11.6 (hub top 8.6, cam lobe top 11.6) -> world Z
-#    -3.0..8.6. The cam lobe sits on +X at rotor 0 deg.
+# 3. V3 eccentric cam adaptor (short 9.0 mm body, no screw or cap)
+#    Adaptor local Z 0..9.0 (hub top 6.0, cam lobe top 9.0) -> world Z
+#    -3.0..6.0. The cam lobe sits on +X at rotor 0 deg; hub top is world
+#    Z 3.0 and the lobe rises to world Z 6.0.
 # =====================================================================
 adapter_pos = -3.0
 adapter = load("out/sg90-lego-adapter-v3.stl")
   | move(0, 0, adapter_pos)
   | mat("signal_orange", color=(0.95, 0.45, 0.10), roughness=0.45)
 
-cap = load("out/sg90-lego-screw-cap.stl")
-  | move(0, 0, adapter_pos + 8.6 - 1.1)
-  | mat("signal_orange", color=(0.95, 0.45, 0.10), roughness=0.45)
-
-cbore_floor_z = 8.6 + adapter_pos - 2.8
-_screw_shaft = cyl(1.05, 8.0, segs=20, z0=cbore_floor_z - 8.0)
-_screw_head  = cyl(2.2, 1.6, segs=32, z0=cbore_floor_z)
-_cross_a = box(0.7, 4.8, 0.8, at=(0, 0, cbore_floor_z + 1.4))
-_cross_b = box(4.8, 0.7, 0.8, at=(0, 0, cbore_floor_z + 1.4))
-screw = _screw_shaft | add(_screw_head) | cut(_cross_a) | cut(_cross_b)
-  | mat("stainless", color=(0.76, 0.79, 0.83), metallic=0.9, roughness=0.28)
-
 # =====================================================================
-# 4. V3 cam follower (stadium plate with transverse capsule slot)
-#    Print orientation -> assembly: rot(180, 0, 0) then move(5.2, 0, 11.5).
-#    Plate world Z = 8.9..11.5 (0.3 above the cam lobe top at 8.6) and slot
-#    centred at X = 5.2 (over the lobe) at rotor 0 deg.
+# 4. V3 cam follower (stadium plate with transverse capsule slot + 2-stud
+#    LEGO pad). Print orientation -> assembly: rot(0, 0, 180) keeps the
+#    printed studs pointing up, then move(5.2, 0, 3.3).
+#    Plate world Z = 3.3..5.9 (0.3 above the hub top at 3.0, wrapped by the
+#    lobe up to 6.0) and slot centred at X = 5.2 (over the lobe) at rotor
+#    0 deg. Studs stand world Z = 5.9..7.9; the LEGO pad sits at Y = -10.5..-16.3.
 # =====================================================================
 cam_e = 5.2
 follower = load("out/sg90-lego-cam-follower.stl")
-  | rot(180, 0, 0)
-  | move(cam_e, 0, 11.5)
+  | rot(0, 0, 180)
+  | move(cam_e, 0, 3.3)
   | mat("cool_gray", color=(0.35, 0.55, 0.75), roughness=0.42)

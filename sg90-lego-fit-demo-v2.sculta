@@ -1,7 +1,8 @@
 # Animated assembly mock-up (NOT for printing):
-# stylized SG90 9g servo with bare 21-tooth spline + compact V2 LEGO adapter + 2x2 brick + M2x8 screw.
+# stylized SG90 9g servo with bare 21-tooth spline + compact V2 LEGO adapter + 2x2 brick.
 # V2 is the plate-only adapter: no foot, column or riser - it sits straight on the
 # output boss and its 21-tooth internal gear socket grips the splined shaft.
+# No screw and no cap: the socket is a firm press fit and the plate top is closed solid.
 # Output is consumed by index.html. Units: mm. Z is up.
 
 units("mm")
@@ -96,14 +97,3 @@ _brick_studs = [_brick_stud_proto | move(x, y, 9.6)
 brick_top_z = 8.6 + adapter_pos   # adapter local plate top = 8.6 (plate only) -> world 5.6
 brick = (_walls | add(_tubes) | add(_brick_studs)) | move(0, 0, brick_top_z)
   | mat("lego_red", color=(0.82, 0.08, 0.08), roughness=0.3)
-
-# =====================================================================
-# 5. M2 x 8 mm pan-head screw (short: the adapter is only 8.6 mm thick)
-# =====================================================================
-cbore_floor_z = 8.6 + adapter_pos - 2.8   # 2.8 (2.8 deep pocket holds screw head + gear cap)
-_screw_shaft = cyl(1.05, 8.0, segs=20, z0=cbore_floor_z - 8.0)
-_screw_head  = cyl(2.2, 1.6, segs=32, z0=cbore_floor_z)
-_cross_a = box(0.7, 4.8, 0.8, at=(0, 0, cbore_floor_z + 1.4))
-_cross_b = box(4.8, 0.7, 0.8, at=(0, 0, cbore_floor_z + 1.4))
-screw = _screw_shaft | add(_screw_head) | cut(_cross_a) | cut(_cross_b)
-  | mat("stainless", color=(0.76, 0.79, 0.83), metallic=0.9, roughness=0.28)

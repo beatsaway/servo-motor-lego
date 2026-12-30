@@ -1,0 +1,79 @@
+# SG90 LEGO V5 Geneva wheel (companion part for sg90-lego-adapter-v5.sculta)
+#
+# Part 2 of 2 for the V5 Geneva pair: a free-standing 4-slot Geneva (Maltese
+# cross) wheel that turns servo rotation into INTERMITTENT ROTARY indexing.
+# The V5 adaptor's drive pin (dia 2.4, offset 6.0 mm) runs in the four radial
+# slots. With the wheel centre at (6.0, 6.0) mm in the assembly (distance
+# c = 6*sqrt(2) = 8.485 mm from the shaft) and the pin on +X at rotor 0 deg:
+#   rotor 0..90 deg   -> wheel indexes 90 deg clockwise
+#   rotor 90..180 deg -> pin is clear, wheel dwells (holds still)
+# On the servo's return sweep the wheel dwells, then indexes 90 deg back.
+# Nothing bolts the wheel to the servo - hold it, rest it on a LEGO build, or
+# carry its axle in your own LEGO frame.
+#
+# LEGO studs: four standard LEGO studs (8 mm pitch, 5.02 mm OD, 2.0 mm tall)
+# stand on the wheel face in a 2x2 grid at (+/-4, +/-4), clear of the four
+# radial slots. A 2x2 brick or plate pressed onto them rides around with the
+# indexing wheel - learners can mount their own pointer, flag or turntable.
+# The pin top is flush with the wheel top face, so it never fouls a brick
+# seated on the studs.
+#
+# Geometry: wheel OD 16.8 mm, plate 2.6 mm thick (print Z 0..2.6, studs to
+# 4.6); four slots 2.8 mm wide (pin 2.4 -> 0.2 per side), round inner ends
+# centred at radius 2.5 mm from the wheel centre, open through the rim.
+# In the demo the wheel rides at world Z 3.4..6.0 (0.4 mm above the drive
+# disc top at 3.0), with the pin passing through the slot from Z 2.4..6.0.
+#
+# Local origin = wheel centre = print Z 0..2.6 flat on the bed, studs up.
+# To place it in the assembly: move(6.0, 6.0, 3.4) - no rotation needed,
+# printed studs already point up. In the viewer the wheel node pivots on its
+# own centre and rotates about Z by the Geneva angle.
+#
+# Print: flat on the bed as modelled, no supports, 0.12-0.2 mm layers.
+#
+# Units: millimetres. Z is up.
+
+units("mm")
+
+# ---------------- envelope ----------------
+plate_r   = 8.4      # wheel OD 16.8
+plate_t   = 2.6      # wheel thickness
+slot_w    = 2.8      # slot width (pin dia 2.4 + 0.4)
+slot_r    = slot_w / 2
+slot_in   = 2.5      # centre radius of the rounded inner slot ends
+far_r     = plate_r + 2.0   # cutter runs well past the rim so slots are open
+
+# ---------------- LEGO studs on the wheel face (2x2, clear of the slots) ----------------
+stud_d      = 5.02   # LEGO stud OD (same strong clutch as V1/V2)
+stud_h      = 2.00   # exposed stud height
+stud_ch     = 0.25   # small top chamfer
+stud_nt     = 40
+stud_pitch  = 8.0
+
+# ---------------- wheel body + studs ----------------
+_disc = cyl(plate_r, plate_t, segs=96, z0=0.0)
+
+_stud_proto = cyl(stud_d / 2, stud_h - stud_ch, segs=stud_nt, z0=0)
+  | add(cone(stud_d / 2, stud_d / 2 - stud_ch, stud_ch, segs=stud_nt, z0=stud_h - stud_ch))
+_studs = [_stud_proto | move(x, y, plate_t)
+          for x in [-stud_pitch / 2, stud_pitch / 2]
+          for y in [-stud_pitch / 2, stud_pitch / 2]]
+
+# ---------------- four radial slots (open at the rim) ----------------
+_rect_len = far_r - slot_in
+_rect_c  = (far_r + slot_in) / 2
+
+_slot_px = (circle2d(slot_r, at=( slot_in, 0), segs=48) | union2d(rect2d(_rect_len, slot_w, at=( _rect_c, 0)))) | extrude2d(-1.0, plate_t + 1.0)
+_slot_nx = (circle2d(slot_r, at=(-slot_in, 0), segs=48) | union2d(rect2d(_rect_len, slot_w, at=(-_rect_c, 0)))) | extrude2d(-1.0, plate_t + 1.0)
+_slot_py = (circle2d(slot_r, at=(0,  slot_in), segs=48) | union2d(rect2d(slot_w, _rect_len, at=(0,  _rect_c)))) | extrude2d(-1.0, plate_t + 1.0)
+_slot_ny = (circle2d(slot_r, at=(0, -slot_in), segs=48) | union2d(rect2d(slot_w, _rect_len, at=(0, -_rect_c)))) | extrude2d(-1.0, plate_t + 1.0)
+
+geneva = _disc
+  | add(_studs)
+  | cut(_slot_px)
+  | cut(_slot_nx)
+  | cut(_slot_py)
+  | cut(_slot_ny)
+  | mat("cool_gray", color=(0.35, 0.55, 0.75), roughness=0.42)
+
+geneva

@@ -9,12 +9,10 @@
 # The socket is a true 21-tooth gear profile (trapezoidal teeth matching the
 # shaft's tooth spaces), not a loose round hole with V-notches. At nominal size
 # it is line-to-line with the shaft; FDM holes print ~0.05-0.10 mm small, so it
-# comes out as a firm press fit that the M2 screw clamps down.
+# comes out as a firm press fit straight onto the spline - no screw or cap.
+# The top face is closed and solid (no centre hole, no counterbore).
 #
 # Print: socket mouth on the bed, studs up, no supports, 0.12 mm layers (or finer).
-# Screw: M2 x 8 mm pan-head (same as V2; the old raised column needed M2 x 20 mm).
-# Cap: print sg90-lego-screw-cap.sculta and press it into the top counterbore
-# over the screw head to hide the hole and make the top look like a plain LEGO plate.
 #
 # Units: millimetres. Z is up. Plate centered on X=Y=0, underside at Z=0.
 # Z=0 = top face of the servo's output boss; the spline rises ~4.8 mm above it.
@@ -24,7 +22,7 @@ units("mm")
 # ---------------- LEGO 2x2 interface ----------------
 pitch      = 8.0      # stud spacing (LEGO system)
 plate_w    = 16.0     # 2 x 2 studs -> 16 x 16 mm plate
-plate_t    = 8.6      # body thickness: 5.8 mm below counterbore + 2.8 mm deep pocket for screw head + cap
+plate_t    = 8.6      # body thickness: 5.2 mm spline socket + 3.4 mm solid closed top
 corner_r   = 1.0      # corner rounding of the plate
 
 # Studs sized from real LEGO clutch measurements:
@@ -68,13 +66,6 @@ spl_segs     = 96        # circle segments for the socket bore
 spl_z1       = spl_depth + 0.5
 spl_r_ext    = spl_r_out + 0.5  # tooth cutters run past the bore wall for clean cuts
 
-# ---------------- screw hole + counterbore ----------------
-# cbore floor sits 0.6 mm above the socket ceiling (8.6 - 2.8 = 5.8 > 5.2).
-# The 2.8 mm depth holds the M2 pan head (~1.6) plus the 1.1 mm gear cap, flush.
-screw_d    = 2.5      # M2 center screw clearance hole
-cbore_d    = 5.0      # counterbore for pan head (~4.2-4.5 mm heads)
-cbore_dep  = 2.8      # counterbore depth from top face
-
 # ---------------- LEGO 2x2 plate body ----------------
 _plate = rect2d(plate_w, plate_w, r=corner_r, segs=8)
   | extrude2d(0.0, plate_t)
@@ -96,10 +87,6 @@ _socket_void = (circle2d(spl_r_out, segs=spl_segs) | extrude2d(-1.0, spl_z1)) | 
 # Funnel at the socket mouth: guides the spline in and removes tooth tips near the bed
 _lead_void = cone(spl_r_out + 0.50, spl_r_out + 0.02, spl_lead_h + 0.02, segs=spl_segs, z0=-0.02)
 
-# ---------------- screw hole + counterbore ----------------
-_thru  = cyl(screw_d / 2, plate_t + 4.0, segs=32, at=(0, 0, plate_t / 2))
-_cbore = cyl(cbore_d / 2, cbore_dep + 1.0, segs=40, at=(0, 0, plate_t - cbore_dep + (cbore_dep + 1.0) / 2))
-
 # ---------------- LEGO studs: 4 on the top face only (plain side walls) ----------------
 _stud_proto = cyl(stud_d / 2, stud_h - stud_ch, segs=stud_nt, z0=0)
   | add(cone(stud_d / 2, stud_d / 2 - stud_ch, stud_ch, segs=stud_nt, z0=stud_h - stud_ch))
@@ -112,8 +99,6 @@ _top_studs = [_stud_proto | move(x, y, plate_t)
 adapter = _plate
   | cut(_socket_void)
   | cut(_lead_void)
-  | cut(_thru)
-  | cut(_cbore)
   | add(_top_studs)
 
 adapter

@@ -1,18 +1,23 @@
 # SG90 9g Micro Servo -> V4 pinion gear adaptor (direct spline mount)
 #
 # Part 1 of 2 for the V4 gear pair. It mounts straight on the servo's 21-tooth
-# output spline (same press-fit socket, M2 x 8 pan-head mount screw and
-# counterbore as V1/V2 - NO LEGO plate, NO dock) and IS the gear: a 12-tooth
-# module-1.0 pinion on a round mounting boss. It drives the free-standing V4
-# rack (sg90-lego-rack-v4.sculta): rotary -> linear positioning / reciprocation.
+# output spline with the same press-fit internal gear socket as V1/V2 - NO
+# LEGO plate, NO dock, NO screw or cap (the socket grips the spline on its
+# own and the top face is closed and solid) - and IS the gear: a 12-tooth
+# module-1.0 pinion on a short round mounting boss. It drives the free-standing
+# V4 rack (sg90-lego-rack-v4.sculta): rotary -> linear positioning / reciprocation.
 #
 # Gear data: module 1.0, 12 teeth, pitch dia 12.0, tip dia 14.0, root dia 9.5,
 # 20 deg pressure-angle-style straight flanks (0.24 rad root, 0.055 rad tip).
 # Rack pitch is pi = 3.1416 mm; rack travels 6.0 mm per radian of servo angle:
 # 45 deg -> 4.71 mm, 90 deg -> 9.42 mm, 180 deg -> 18.85 mm.
-# The counterbore is sunk through the pinion so the same M2 x 8 pan-head screw
-# and sg90-lego-screw-cap.sculta still fit (cap sits recessed flush with the
-# pinion top, at local Z = 11.1..12.2).
+#
+# Stack (local Z): mounting boss Z = 0..6.0 (root dia 9.5, 5.2 mm spline
+# socket + 0.8 mm ceiling), pinion teeth Z = 6.0..9.6 (3.6 mm thick). A 45 deg
+# flared shoulder under the teeth supports the tips when printing upright.
+# The whole orange adaptor is 9.6 mm tall instead of the old 12.2 mm.
+# In the demo (adaptor at Z = -3.0) the pinion band is world Z = 3.0..6.6 and
+# meshes with the rack at world Z = 3.2..6.6.
 #
 # Print: socket mouth on the bed, pinion up, no supports, 0.12 mm layers.
 # Units: millimetres. Z is up. Hub/pinion centred on X=Y=0, underside at Z=0.
@@ -20,7 +25,7 @@
 units("mm")
 
 # ---------------- mounting interface (same spline socket as V1/V2) ----------------
-plate_t    = 8.6      # mounting boss height; cap counterbore floor at 5.8
+plate_t    = 6.0      # mounting boss height: 5.2 mm socket + 0.8 mm ceiling
 hub_ch     = 0.4      # bottom edge chamfer
 
 spl_teeth    = 21
@@ -42,10 +47,6 @@ spl_lead_h   = 0.7
 spl_segs     = 96
 spl_z1       = spl_depth + 0.5
 spl_r_ext    = spl_r_out + 0.5
-
-screw_d    = 2.5
-cbore_d    = 5.0
-cbore_dep  = 2.8
 
 # ---------------- pinion on the boss ----------------
 gear_teeth = 12
@@ -77,10 +78,6 @@ _teeth = [extrude2d([
 _socket_void = (circle2d(spl_r_out, segs=spl_segs) | extrude2d(-1.0, spl_z1)) | cut(_teeth)
 _lead_void = cone(spl_r_out + 0.50, spl_r_out + 0.02, spl_lead_h + 0.02, segs=spl_segs, z0=-0.02)
 
-# ---------------- screw hole + counterbore (through the pinion) ----------------
-_thru  = cyl(screw_d / 2, gear_z1 + 2.0, segs=32, at=(0, 0, plate_t / 2))
-_cbore = cyl(cbore_d / 2, cbore_dep + gear_t + 1.5, segs=40, at=(0, 0, plate_t - cbore_dep + (cbore_dep + gear_t + 1.5) / 2))
-
 # ---------------- pinion (12 trapezoidal teeth, tooth centered on +X) ----------------
 # 45 deg flared shoulder under the teeth (root dia -> tip dia over 2.25 mm) so
 # the tooth tips are supported when printing upright: no overhang, no supports.
@@ -99,8 +96,6 @@ _pinion = _ginner | add(_gteeth)
 adapter = _boss
   | cut(_socket_void)
   | cut(_lead_void)
-  | cut(_thru)
-  | cut(_cbore)
   | add(_shoulder)
   | add(_pinion)
   | mat("signal_orange", color=(0.95, 0.45, 0.10), metallic=0.0, roughness=0.45)

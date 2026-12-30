@@ -1,20 +1,30 @@
 # SG90 LEGO V3 cam follower (companion part for sg90-lego-adapter-v3.sculta)
 #
 # Part 2 of 2 for the V3 cam pair: a flat stadium (oval) plate with a long
-# transverse capsule slot. The V3 adaptor's eccentric cam lobe (dia 4.8,
-# offset 5.2 mm) runs inside the slot and pushes the follower along X:
+# transverse capsule slot and a LEGO stud pad on one end. The V3 adaptor's
+# eccentric cam lobe (dia 4.8, offset 5.2 mm) runs inside the slot and pushes
+# the follower along X:
 #   stroke = 2 x 5.2 = 10.4 mm, travel X = +/- 5.2 mm about the slot centre.
 # The follower is FREE-STANDING - nothing bolts it to the servo. Hold it,
 # rest it on a LEGO build, or guide it however your model needs.
 #
+# LEGO pad: the +Y end is widened into a 14.6 x 5.8 mm rounded pad with two
+# standard LEGO studs (8 mm pitch, 5.02 mm OD, 2.0 mm tall) on top. A 1x2
+# brick or plate pressed onto the pad rides with the follower, so learners
+# can build their own flag, pointer or linkage on the moving part.
+#
 # Slot fits the cam lobe with running clearance:
 #   5.2 mm wide (lobe 4.8 -> 0.2 per side), 15.8 mm long (lobe sweep +/- 7.6
 #   plus 0.3 at each end), capsule ends R2.6. Wall all round: 2.8 mm.
-# In the demo it sits 0.3 mm above the lobe (world Z = 8.9..11.5, slot
-# centred at X = 5.2 at rotor 0 deg) and is pushed from X = +5.2 to -5.2.
+# In the demo the plate rides at world Z = 3.3..5.9 (0.3 mm above the hub
+# top at 3.0, wrapped by the lobe up to 6.0), slot centred at X = 5.2 at
+# rotor 0 deg, and is pushed from X = +5.2 to -5.2. Studs stand Z 5.9..7.9.
 #
-# Print: flat on the bed as modelled (Z = 0..2.6), no supports, 0.12-0.2 mm
-# layers. Slot centre is the local origin; long axis along Y (stroke along X).
+# Print: flat on the bed as modelled (Z = 0..2.6 plate, studs to 4.6),
+# no supports, 0.12-0.2 mm layers. Slot centre is the local origin; long
+# axis along Y (stroke along X). To place it in the assembly:
+# rot(0, 0, 180) then move(5.2, 0, 3.3) - the in-plane half-turn keeps the
+# printed studs pointing up in the assembly.
 #
 # Units: millimetres. Z is up.
 
@@ -28,6 +38,17 @@ slot_w    = 5.2      # slot width along X (cam lobe dia 4.8 + 0.4)
 slot_len  = 15.8     # overall slot length along Y (capsule ends)
 slot_r    = slot_w / 2
 
+# ---------------- LEGO stud pad at the +Y end ----------------
+pad_w       = 14.6   # along X
+pad_len     = 5.8    # along Y
+pad_cy      = 13.4   # pad centre (pad spans Y = 10.5..16.3, overlaps the stadium)
+pad_r       = 1.0    # pad corner rounding
+stud_d      = 5.02   # LEGO stud OD (same strong clutch as V1/V2)
+stud_h      = 2.00   # exposed stud height
+stud_ch     = 0.25   # small top chamfer
+stud_nt     = 40
+stud_pitch  = 8.0
+
 # Stadium outer outline: two end circles + centre rectangle
 out_ry    = (plate_len - plate_w) / 2
 
@@ -37,14 +58,21 @@ slot_ry   = (slot_len - slot_w) / 2
 _outer = circle2d(plate_w / 2, at=(0, -out_ry), segs=64)
   | union2d(circle2d(plate_w / 2, at=(0, out_ry), segs=64))
   | union2d(rect2d(plate_w, 2 * out_ry))
+  | union2d(rect2d(pad_w, pad_len, at=(0, pad_cy), r=pad_r, segs=8))
 
 _slot2d = circle2d(slot_r, at=(0, -slot_ry), segs=48)
   | union2d(circle2d(slot_r, at=(0, slot_ry), segs=48))
   | union2d(rect2d(slot_w, 2 * slot_ry))
 
+# ---------------- LEGO studs on the pad (2 across X, 8 mm pitch) ----------------
+_stud_proto = cyl(stud_d / 2, stud_h - stud_ch, segs=stud_nt, z0=0)
+  | add(cone(stud_d / 2, stud_d / 2 - stud_ch, stud_ch, segs=stud_nt, z0=stud_h - stud_ch))
+_studs = [_stud_proto | move(x, pad_cy, plate_t) for x in [-stud_pitch / 2, stud_pitch / 2]]
+
 follower = _outer
   | extrude2d(0.0, plate_t)
   | cut(_slot2d | extrude2d(-1.0, plate_t + 1.0))
+  | add(_studs)
   | mat("cool_gray", color=(0.35, 0.55, 0.75), roughness=0.42)
 
 follower

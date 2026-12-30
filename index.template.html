@@ -339,7 +339,7 @@
 </script>
 </head>
 <body>
-<canvas id="scene" aria-label="3D animation: a LEGO adapter is fitted to a small servo motor, then turns a 2×2 brick, or a cam, gear or crank adaptor drives a follower, rack or Scotch yoke"></canvas>
+<canvas id="scene" aria-label="3D animation: a LEGO adapter is fitted to a small servo motor, then turns a 2×2 brick, or a cam, gear or Geneva adaptor drives a follower, rack or indexing wheel"></canvas>
 
 <div id="ui">
   <header class="brand card">
@@ -367,8 +367,8 @@
       <button class="ver-opt" id="ver-v4" type="button" role="radio" aria-checked="false" aria-label="V4, pinion gear adaptor driving a linear rack">
         <b>V4</b><span>Rack</span>
       </button>
-      <button class="ver-opt" id="ver-v5" type="button" role="radio" aria-checked="false" aria-label="V5, crank disc adaptor driving a Scotch yoke">
-        <b>V5</b><span>Yoke</span>
+      <button class="ver-opt" id="ver-v5" type="button" role="radio" aria-checked="false" aria-label="V5, Geneva drive adaptor indexing a four-slot Geneva wheel">
+        <b>V5</b><span>Geneva</span>
       </button>
     </div>
   </header>
@@ -482,47 +482,54 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 /* ---------------------------------------------------------------
    Timing & choreography (all distances in mm, angles in degrees)
    --------------------------------------------------------------- */
-/* Crank motion shared by V3 / V5: 2 s per cycle, returns to rest after
+/* Cam / crank motion shared by V3 / V5: 2 s per cycle, returns to rest after
    6 s (3 whole cycles), so the mechanism is always at rest at the end. */
 const crankPhase = tTurn => Math.PI * Math.min(Math.max(tTurn, 0), 6.0);
 const crankSweep = tTurn => 90 * (1 - Math.cos(crankPhase(tTurn)));   // 0 -> 180 -> 0 deg
 const CAM_E = 5.2;          // V3 cam eccentricity -> 10.4 mm follower stroke
-const YOKE_R = 6.1;         // V5 crank pin offset -> 12.2 mm yoke stroke
 const PINION_RP = 6.0;      // V4 pinion pitch radius (module 1.0, 12 teeth)
+
+/* V5 Geneva drive: pin radius r = 6.0, wheel centre distance c = r*sqrt(2),
+   wheel centre at (r, r) = (6, 6) in the assembly. The pin drives the wheel
+   only while it sweeps rotor 0..90 deg (wheel turns 90 deg clockwise as the
+   slot tracks the pin); rotor 90..180 deg is the dwell. Returns theta in
+   radians for the rotor (0..180 deg) and returns the wheel's rotation.y. */
+function genevaAngle(th) {
+  if (th >= Math.PI / 2) return -Math.PI / 2;
+  let phi = Math.atan2(Math.sin(th) - 1, Math.cos(th) - 1) + Math.PI / 2;
+  if (phi > 0) phi -= 2 * Math.PI;
+  return phi;
+}
 
 const VERSIONS = {
   v1: {
     glb: 'glb-v1',
-    parts: ['spline', 'adapter', 'screw', 'brick'],
-    lift: { adapter: 50, screw: 74, brick: 86 },
+    parts: ['spline', 'adapter', 'brick'],
+    lift: { adapter: 50, brick: 86 },
     steps: [
       { key: 'adapter', start: 0.90,  end: 3.40,  icon: 'adapter', title: 'Adapter' },
-      { key: 'screw',   start: 3.65,  end: 6.05,  icon: 'screw',   title: 'Screw' },
-      { key: 'brick',   start: 6.30,  end: 8.70,  icon: 'brick',   title: 'Brick' },
-      { key: 'turn',    start: 8.95,  end: 13.95, icon: 'turn',    title: 'Turn' }
+      { key: 'brick',   start: 3.65,  end: 6.05,  icon: 'brick',   title: 'Brick' },
+      { key: 'turn',    start: 6.30,  end: 11.30, icon: 'turn',    title: 'Turn' }
     ],
-    end: 16.2,
+    end: 13.5,
     annos: [
       { part: 'adapter', pos: st => new THREE.Vector3(8.4, 4.3 + (st.offs.adapter || 0), 0) },
-      { part: 'screw',   pos: st => new THREE.Vector3(2.3, 5.2 + (st.offs.screw || 0), 0) },
       { part: 'brick',   pos: st => new THREE.Vector3(8.0, 11.9 + (st.offs.brick || 0), -8.0) },
       { part: 'turn',    pos: () => new THREE.Vector3(6.5, 1.0, 0) }
     ]
   },
   v2: {
     glb: 'glb-v2',
-    parts: ['spline', 'adapter', 'screw', 'brick'],
-    lift: { adapter: 50, screw: 74, brick: 86 },
+    parts: ['spline', 'adapter', 'brick'],
+    lift: { adapter: 50, brick: 86 },
     steps: [
       { key: 'adapter', start: 0.90,  end: 3.40,  icon: 'adapter', title: 'Adapter' },
-      { key: 'screw',   start: 3.65,  end: 6.05,  icon: 'screw',   title: 'Screw' },
-      { key: 'brick',   start: 6.30,  end: 8.70,  icon: 'brick',   title: 'Brick' },
-      { key: 'turn',    start: 8.95,  end: 13.95, icon: 'turn',    title: 'Turn' }
+      { key: 'brick',   start: 3.65,  end: 6.05,  icon: 'brick',   title: 'Brick' },
+      { key: 'turn',    start: 6.30,  end: 11.30, icon: 'turn',    title: 'Turn' }
     ],
-    end: 16.2,
+    end: 13.5,
     annos: [
       { part: 'adapter', pos: st => new THREE.Vector3(8.4, 4.3 + (st.offs.adapter || 0), 0) },
-      { part: 'screw',   pos: st => new THREE.Vector3(2.3, 5.2 + (st.offs.screw || 0), 0) },
       { part: 'brick',   pos: st => new THREE.Vector3(8.0, 11.9 + (st.offs.brick || 0), -8.0) },
       { part: 'turn',    pos: () => new THREE.Vector3(6.5, 1.0, 0) }
     ]
@@ -530,24 +537,20 @@ const VERSIONS = {
   /* ---- V3: eccentric cam adaptor (direct spline mount) + free-standing slotted follower ---- */
   v3: {
     glb: 'glb-v3',
-    parts: ['spline', 'adapter', 'screw', 'cap', 'follower'],
+    parts: ['spline', 'adapter', 'follower'],
     stator: ['follower'],                 // free-standing: slides, never spins with the rotor
-    lift: { adapter: 50, screw: 70, cap: 80, follower: 92 },
-    cam: { x: 0, y: -7, dist: 172, expandY: 44 },
+    lift: { adapter: 50, follower: 92 },
+    cam: { x: 0, y: -7, dist: 168, expandY: 44 },
     steps: [
       { key: 'adapter',  start: 0.50, end: 2.50,  icon: 'adapter', title: 'Cam adaptor' },
-      { key: 'screw',    start: 2.70, end: 4.30,  icon: 'screw',   title: 'Screw' },
-      { key: 'cap',      start: 4.50, end: 5.60,  icon: 'cap',     title: 'Cap' },
-      { key: 'follower', start: 5.80, end: 8.20,  icon: 'yoke',    title: 'Cam follower' },
-      { key: 'turn',     start: 8.50, end: 14.50, icon: 'turn',    title: 'Cam drive' }
+      { key: 'follower', start: 2.70, end: 5.10,  icon: 'slot',    title: 'Cam follower' },
+      { key: 'turn',     start: 5.40, end: 11.40, icon: 'turn',    title: 'Cam drive' }
     ],
-    end: 16.5,
+    end: 13.5,
     annos: [
-      { part: 'adapter',  pos: st => new THREE.Vector3(8.4, 4.3 + (st.offs.adapter || 0), 0) },
-      { part: 'screw',    pos: st => new THREE.Vector3(2.3, 5.2 + (st.offs.screw || 0), 0) },
-      { part: 'cap',      pos: st => new THREE.Vector3(3.4, 5.7 + (st.offs.cap || 0), 0) },
-      { part: 'follower', pos: st => new THREE.Vector3(10.2, 11.7 + (st.offs.follower || 0), 8.0) },
-      { part: 'turn',     pos: () => new THREE.Vector3(9.6, 11.8, 5.0) }
+      { part: 'adapter',  pos: st => new THREE.Vector3(8.4, 4.0 + (st.offs.adapter || 0), 0) },
+      { part: 'follower', pos: st => new THREE.Vector3(11.2, 5.4 + (st.offs.follower || 0), 8.0) },
+      { part: 'turn',     pos: () => new THREE.Vector3(10.2, 5.6, 6.5) }
     ],
     /* θ sweeps 0..180 deg: the eccentric cam lobe (e cosθ, e sinθ) runs in the
        follower's slot, so the follower (slot centre) follows x = e cosθ. */
@@ -562,24 +565,20 @@ const VERSIONS = {
   /* ---- V4: pinion gear adaptor (direct spline mount) + free-standing rack ---- */
   v4: {
     glb: 'glb-v4',
-    parts: ['spline', 'adapter', 'screw', 'cap', 'rack'],
+    parts: ['spline', 'adapter', 'rack'],
     stator: ['rack'],
-    lift: { adapter: 50, screw: 70, cap: 80, rack: 92 },
-    cam: { x: 0, y: -7, dist: 172, expandY: 42 },
+    lift: { adapter: 50, rack: 92 },
+    cam: { x: 0, y: -7, dist: 170, expandY: 42 },
     steps: [
       { key: 'adapter', start: 0.50, end: 2.50,  icon: 'adapter', title: 'Gear adaptor' },
-      { key: 'screw',   start: 2.70, end: 4.30,  icon: 'screw',   title: 'Screw' },
-      { key: 'cap',     start: 4.50, end: 5.60,  icon: 'cap',     title: 'Cap' },
-      { key: 'rack',    start: 5.80, end: 8.20,  icon: 'rack',    title: 'Rack' },
-      { key: 'turn',    start: 8.50, end: 14.50, icon: 'turn',    title: 'Rack drive' }
+      { key: 'rack',    start: 2.70, end: 5.10,  icon: 'rack',    title: 'Rack' },
+      { key: 'turn',    start: 5.40, end: 11.40, icon: 'turn',    title: 'Rack drive' }
     ],
-    end: 16.5,
+    end: 13.5,
     annos: [
-      { part: 'adapter', pos: st => new THREE.Vector3(8.4, 4.3 + (st.offs.adapter || 0), 0) },
-      { part: 'screw',   pos: st => new THREE.Vector3(2.3, 5.2 + (st.offs.screw || 0), 0) },
-      { part: 'cap',     pos: st => new THREE.Vector3(3.4, 9.4 + (st.offs.cap || 0), 0) },
-      { part: 'rack',    pos: st => new THREE.Vector3(10.0, 9.8 + (st.offs.rack || 0), -9.0) },
-      { part: 'turn',    pos: () => new THREE.Vector3(6.5, 10.2, -7.0) }
+      { part: 'adapter', pos: st => new THREE.Vector3(8.4, 4.0 + (st.offs.adapter || 0), 0) },
+      { part: 'rack',    pos: st => new THREE.Vector3(11.0, 5.4 + (st.offs.rack || 0), -13.0) },
+      { part: 'turn',    pos: () => new THREE.Vector3(6.8, 5.8, -7.5) }
     ],
     /* Pinion turns +/-45 deg; the rack (pitch line on +Y) moves -X by rp * θ. */
     drive(tTurn) {
@@ -590,35 +589,34 @@ const VERSIONS = {
       };
     }
   },
-  /* ---- V5: crank disc adaptor with integral pin (direct spline mount) + free-standing Scotch yoke ---- */
+  /* ---- V5: Geneva drive adaptor (short disc + pin) + free-standing 4-slot Geneva wheel ---- */
   v5: {
     glb: 'glb-v5',
-    parts: ['spline', 'adapter', 'screw', 'cap', 'yoke'],
-    stator: ['yoke'],
-    lift: { adapter: 50, screw: 70, cap: 80, yoke: 92 },
-    cam: { x: 0, y: -7, dist: 172, expandY: 44 },
+    parts: ['spline', 'adapter', 'geneva'],
+    stator: ['geneva'],
+    lift: { adapter: 50, geneva: 92 },
+    cam: { x: 2, y: -6, dist: 172, expandY: 44 },
     steps: [
-      { key: 'adapter', start: 0.50, end: 2.50,  icon: 'adapter', title: 'Crank adaptor' },
-      { key: 'screw',   start: 2.70, end: 4.30,  icon: 'screw',   title: 'Screw' },
-      { key: 'cap',     start: 4.50, end: 5.60,  icon: 'cap',     title: 'Cap' },
-      { key: 'yoke',    start: 5.80, end: 8.20,  icon: 'yoke',    title: 'Scotch yoke' },
-      { key: 'turn',    start: 8.50, end: 14.50, icon: 'turn',    title: 'Yoke drive' }
+      { key: 'adapter', start: 0.50, end: 2.50,  icon: 'adapter', title: 'Geneva adaptor' },
+      { key: 'geneva',  start: 2.70, end: 5.10,  icon: 'geneva',  title: 'Geneva wheel' },
+      { key: 'turn',    start: 5.40, end: 11.40, icon: 'turn',    title: 'Indexing drive' }
     ],
-    end: 16.5,
+    end: 13.5,
     annos: [
-      { part: 'adapter', pos: st => new THREE.Vector3(8.4, 4.3 + (st.offs.adapter || 0), 0) },
-      { part: 'screw',   pos: st => new THREE.Vector3(2.3, 5.2 + (st.offs.screw || 0), 0) },
-      { part: 'cap',     pos: st => new THREE.Vector3(3.4, 5.7 + (st.offs.cap || 0), 0) },
-      { part: 'yoke',    pos: st => new THREE.Vector3(11.0, 8.9 + (st.offs.yoke || 0), 8.5) },
-      { part: 'turn',    pos: () => new THREE.Vector3(9.0, 9.0, 5.0) }
+      { part: 'adapter', pos: st => new THREE.Vector3(8.4, 4.0 + (st.offs.adapter || 0), 0) },
+      { part: 'geneva',  pos: st => new THREE.Vector3(12.6, 6.4 + (st.offs.geneva || 0), -8.8) },
+      { part: 'turn',    pos: () => new THREE.Vector3(9.8, 6.2, -4.8) }
     ],
-    /* Pin at (r cosθ, r sinθ) runs in the slot; slot centre follows the pin's
-       x so the yoke shifts dx = r cosθ - r (stroke 2r = 12.2 mm). */
+    /* θ sweeps 0..180 deg: pin at (r cosθ, r sinθ) engages the wheel's slot
+       for θ = 0..90 deg (wheel indexes 90 deg clockwise), then clears it for
+       θ = 90..180 deg (wheel dwells); on the return the wheel dwells then
+       indexes back. */
     drive(tTurn) {
       const deg = crankSweep(tTurn);
+      const th = degToRad(deg);
       return {
         rotorDeg: deg,
-        parts: { yoke: { dx: YOKE_R * Math.cos(degToRad(deg)) - YOKE_R } }
+        parts: { geneva: { ry: genevaAngle(th) } }
       };
     }
   }
@@ -657,11 +655,10 @@ const ICONS = {
   horn:    S('<path d="M12 3.5v17M3.5 12h17"/><circle cx="12" cy="12" r="3.1" fill="currentColor" stroke="none"/>'),
   spline:  S('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/><path d="M12 4v2.4M12 17.6V20M4 12h2.4M17.6 12H20"/>'),
   adapter: S('<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9.2" cy="9.2" r="1.55" fill="currentColor" stroke="none"/><circle cx="14.8" cy="9.2" r="1.55" fill="currentColor" stroke="none"/><circle cx="9.2" cy="14.8" r="1.55" fill="currentColor" stroke="none"/><circle cx="14.8" cy="14.8" r="1.55" fill="currentColor" stroke="none"/>'),
-  screw:   S('<path d="M7.5 4h9"/><path d="M9.5 4v3h5V4"/><path d="M9.5 7h5v10.5L12 20l-2.5-2.5V7Z"/><path d="M9.5 11h5M9.5 14.2h5"/>'),
   brick:   S('<rect x="3.5" y="9.5" width="17" height="9.5" rx="1.8"/><path d="M7 9.5V7.2h3.6v2.3M13.4 9.5V7.2H17v2.3"/>'),
-  cap:     S('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.8"/><path d="M9.8 12h4.4M12 9.8v4.4"/>'),
   rack:    S('<path d="M2.5 6.4h19"/><path d="M5 6.4v2.3M8.4 6.4v2.3M11.8 6.4v2.3M15.2 6.4v2.3M18.6 6.4v2.3"/><circle cx="11" cy="16" r="4"/><circle cx="11" cy="16" r="1.3" fill="currentColor" stroke="none"/>'),
-  yoke:    S('<rect x="3" y="6" width="18" height="12" rx="2.6"/><rect x="10.1" y="8.2" width="3.8" height="7.6" rx="1.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>'),
+  slot:    S('<rect x="3" y="6" width="18" height="12" rx="2.6"/><rect x="10.1" y="8.2" width="3.8" height="7.6" rx="1.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>'),
+  geneva:  S('<circle cx="12" cy="12" r="8.2"/><path d="M12 3.8v3.4M12 16.8v3.4M3.8 12h3.4M16.8 12h3.4"/><circle cx="12" cy="12" r="2.2"/><path d="m12 9.8 1.1 2.2 2.2.9-2.2 1.1-1.1 2.1-1.1-2.1-2.2-1.1 2.2-.9Z" fill="currentColor" stroke="none"/>'),
   turn:    S('<path d="M20 12a8 8 0 1 1-2.35-5.65"/><path d="M20 4.5V9h-4.5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>'),
   check:   S('<circle cx="12" cy="12" r="9"/><path d="m8 12.4 2.8 2.8L16.2 9.6"/>'),
   play:    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.8l10.2-6.8c.6-.4.6-1.2 0-1.6L9.6 4.4C8.9 3.9 8 4.4 8 5.2Z"/></svg>',
@@ -801,8 +798,6 @@ function computeState(t) {
     s.offs[step.key] = off;
     if (step.key === 'horn') s.spins.horn = degToRad(-40 * (1 - e));
     if (step.key === 'adapter') s.spins.adapter = degToRad(30 * (1 - easeOutCubic(p)));
-    if (step.key === 'screw') s.spins.screw = degToRad(-1080 * e);
-    if (cfg.screwSpin && cfg.screwSpin[step.key]) s.spins[step.key] = degToRad(cfg.screwSpin[step.key] * e);
   });
 
   const lifts = Object.keys(cfg.lift).map(k => (s.offs[k] || 0) / cfg.lift[k]);
@@ -821,7 +816,7 @@ function computeState(t) {
   const tTurn = t - turn.start;
   if (tTurn > 0) {
     if (cfg.drive) {
-      /* V3 / V4 / V5: rotor angle + linear-slide offsets come from the mechanism */
+      /* V3 / V4 / V5: rotor angle + follower/rack slide or Geneva rotation come from the mechanism */
       const d = cfg.drive(tTurn);
       s.rotorDeg = d.rotorDeg || 0;
       if (d.parts) s.moves = d.parts;
@@ -957,9 +952,9 @@ scene.add(stageRing);
 /* Model groups:
    - `model`  static servo (scaled m -> mm)
    - `rotor`  parts that turn with the servo shaft; the group pivots on the shaft axis
-   - `stator` free-standing companion parts (follower, rack, yoke) that slide
-              without bolting to the servo; each pivots on its own centre and is
-              positioned in world millimetres */
+   - `stator` free-standing companion parts (follower, rack, Geneva wheel) that
+              slide or index without bolting to the servo; each pivots on its own
+              centre and is positioned in world millimetres */
 let model = null;
 let rotor = null;
 let stator = null;
@@ -986,7 +981,7 @@ function clearModel() {
 /* Sculta GLB nodes carry no transform: the geometry is baked in assembly
    millimetres. Move the node origin to its bounding-box centre so rotation.y
    spins the part about itself (used by the free-standing V3/V4/V5 companion
-   parts: follower, rack, yoke). */
+   parts: follower, rack, Geneva wheel). */
 function recenter(node) {
   node.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(node);
